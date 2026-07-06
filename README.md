@@ -155,13 +155,15 @@ print(python_code)
 |----------|---------|-----------|--------|--------|
 | 🐍 Python | `python` | pytest | ✅ Stable | ✅ |
 | ⚡ TypeScript | `typescript` | Vitest | ✅ Stable | ✅ |
-| ☕ Java | `java` | JUnit 5 | ✅ Stable | ✅ |
-| 🔷 C# | `csharp` | xUnit | ✅ Stable | ✅ |
-| 🦀 Rust | `rust` | std test | ✅ Stable | ✅ |
-| 🐹 Go | `go` | testing | ✅ Stable | ✅ |
-| ⚔️ Odin | `odin` | core:testing | ✅ Stable | ✅ |
+| ☕ Java | `java` | JUnit 5 | ✅ Stable | ⏳ |
+| 🔷 C# | `csharp` | xUnit | ✅ Stable | ⏳ |
+| 🦀 Rust | `rust` | std test | ✅ Stable | ⏳ |
+| 🐹 Go | `go` | testing | ✅ Stable | ⏳ |
+| ⚔️ Odin | `odin` | core:testing | ✅ Stable | ⏳ |
 | 🌙 Lua | `lua` | busted | ✅ Stable | ⏳ |
 | 💎 Ruby | `ruby` | RSpec | ✅ Stable | ⏳ |
+| 🍎 Swift | `swift` | XCTest | ✅ Stable | ⏳ |
+| 🎯 Kotlin | `kotlin` | JUnit 5 | ✅ Stable | ⏳ |
 | ⚡ Zig | `zig` | std.testing | 🚧 Planned | ⏳ |
 
 ---

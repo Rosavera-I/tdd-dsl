@@ -9,7 +9,6 @@ Generates idiomatic JUnit 5 tests with:
 
 from __future__ import annotations
 
-import json
 import keyword
 import re
 
@@ -45,9 +44,10 @@ def emit_junit(document: Document, target_name: str = "java", source_path: str |
         "",
     ]
 
-    # Add import for the class under test
-    lines.append(f"import {target.module};")
-    lines.append("")
+    # Import only qualified classes; default-package imports are illegal Java
+    if "." in target.module:
+        lines.append(f"import {target.module};")
+        lines.append("")
     lines.append(f"public class {class_name} {{")
     lines.append("")
 
@@ -215,9 +215,11 @@ def _java_map_literal(value: dict) -> str:
     """Convert a dict to Java Map.of() call."""
     if not value:
         return "java.util.Map.of()"
-    # Map.of has a 10-entry limit, but for tests we assume small maps
-    pairs = ", ".join(f"{_java_literal(k)}, {_java_literal(v)}" for k, v in value.items())
-    return f"java.util.Map.of({pairs})"
+    if len(value) <= 10:
+        pairs = ", ".join(f"{_java_literal(k)}, {_java_literal(v)}" for k, v in value.items())
+        return f"java.util.Map.of({pairs})"
+    entries = ", ".join(f"java.util.Map.entry({_java_literal(k)}, {_java_literal(v)})" for k, v in value.items())
+    return f"java.util.Map.ofEntries({entries})"
 
 
 def _java_accessor(base: str, key: str) -> str:

@@ -5,7 +5,6 @@ Generates idiomatic Rust tests using the standard `cargo test` / `#[test]` frame
 
 from __future__ import annotations
 
-import json
 import re
 
 from pathlib import Path
@@ -20,17 +19,13 @@ _RUST_KEYWORDS = {
     "self", "Self", "static", "struct", "super", "trait", "true", "type",
     "union", "unsafe", "use", "where", "while", "abstract", "become", "box",
     "do", "final", "macro", "override", "priv", "typeof", "unsized",
-    "virtual", "yield", "try", "macro_rules", "include", "include_str",
-    "include_bytes", "format", "println", "eprintln", "print", "eprint",
-    "vec", "string", "option", "result", "box", "rc", "arc", "cell",
-    "refcell", "mutex", "rwlock",
+    "virtual", "yield", "try",
 }
 
 
 def emit_rust(document: Document, target_name: str = "rust", source_path: str | Path | None = None) -> str:
     """Emit Rust test module from a TDD DSL document."""
     target = _find_target(document, target_name)
-    module_name = _snake_case(target.module)
     
     lines = [
         f"use {target.module}::*;",
@@ -97,9 +92,6 @@ def _test_body(case: Case) -> list[str]:
         input_arg = "&input"
     elif input_value is None:
         input_arg = "()"
-    elif isinstance(input_value, (dict, list)):
-        lines.append(f"    let input = {_rust_literal(input_value)};")
-        input_arg = "&input"
     else:
         input_arg = _rust_literal(input_value)
     
