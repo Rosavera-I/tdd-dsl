@@ -2,11 +2,14 @@
 
 TypeScript-friendly CLI wrapper for [tdd-dsl](https://github.com/JMoak/tdd-dsl). Installs a platform binary from GitHub Releases so you can emit Vitest (and other) tests without a local Python toolchain.
 
+> **Status:** Package layout is ready, but **not published to npm yet**, and no GitHub Release binaries exist until the first `v*` tag. Until then, use this tree from the monorepo with `TDD_DSL_USE_PYTHON=1` / `npm run smoke`, or `pip install -e .` from the repo root.
+
 The compiler remains Python; this package only resolves and runs the matching release binary. Full distribution notes: [docs/PACKAGING.md](../docs/PACKAGING.md).
 
 ## Install
 
 ```bash
+# After the first publish (not available yet):
 npm install -D @rosavera/tdd-dsl
 ```
 

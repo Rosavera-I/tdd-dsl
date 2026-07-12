@@ -37,18 +37,18 @@ The DSL is designed to be:
 
 ### Installation
 
+> **Release status:** PyPI / npm / GitHub Release binaries are **scaffolded but not published yet**. Use a source checkout until the first release.
+
 ```bash
-# Python (PyPI)
-pip install tdd-dsl
-
-# TypeScript / Node (npm binary wrapper — no local Python required)
-npm install -D @rosavera/tdd-dsl
-npx tdd-dsl --help
-
-# From a source checkout (no install)
+# From a source checkout (works today)
 git clone https://github.com/JMoak/tdd-dsl.git
 cd tdd-dsl
 PYTHONPATH=src python -m tdd_dsl --help
+# or: pip install -e .
+
+# After the first publish (not available yet):
+#   pip install tdd-dsl
+#   npm install -D @rosavera/tdd-dsl && npx tdd-dsl --help
 ```
 
 See [PACKAGING.md](PACKAGING.md) for release binaries, version lockstep, and contributor fallbacks.

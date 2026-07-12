@@ -1,5 +1,7 @@
 # Packaging and Distribution
 
+> **Status:** Ready to release, not released yet. The PyPI package, `@rosavera/tdd-dsl` npm wrapper, PyInstaller build, and `v*` binary workflow are in-repo. No PyPI publish, npm publish, or GitHub Release binaries have been cut. Use a source install or the npm Python fallback until then.
+
 tdd-dsl has one compiler (Python) and two install surfaces for the same CLI.
 
 | Surface | Package | Audience |

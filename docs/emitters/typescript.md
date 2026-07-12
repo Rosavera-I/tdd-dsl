@@ -6,9 +6,10 @@ Generates idiomatic **Vitest** test files from TDD DSL contracts.
 
 ## Authoring install
 
-For TypeScript projects, install the CLI as a devDependency (no local Python required once a matching GitHub Release binary exists):
+For TypeScript projects, the intended install is `@rosavera/tdd-dsl` (no local Python once a matching GitHub Release binary exists). **That npm package and the release binaries are not published yet** — until then, emit from a source checkout (`pip install -e .` / `PYTHONPATH=src`) or use the npm tree with `TDD_DSL_USE_PYTHON=1`.
 
 ```bash
+# After the first publish (not available yet):
 npm install -D @rosavera/tdd-dsl
 npx tdd-dsl emit --target typescript contract.tdd > contract.test.ts
 ```

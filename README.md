@@ -107,21 +107,21 @@ $ tdd-dsl emit --target java contract.tdd
 
 ## 🚀 Installation
 
+> **Release status:** Packaging for PyPI (`tdd-dsl`), npm (`@rosavera/tdd-dsl`), and GitHub Release binaries is **scaffolded and ready**, but those releases have **not been published yet**. Until the first `v*` tag + PyPI/npm publish, install from source (below) or use the contributor fallbacks in [`docs/PACKAGING.md`](docs/PACKAGING.md).
+
 ```bash
-# From PyPI
-pip install tdd-dsl
-
-# TypeScript / Node projects (no local Python required)
-npm install -D @rosavera/tdd-dsl
-npx tdd-dsl emit --target typescript contract.tdd
-
-# Or from source
+# From source (works today)
 git clone https://github.com/JMoak/tdd-dsl.git
 cd tdd-dsl
 pip install -e .
+
+# After the first publish (not available yet):
+#   pip install tdd-dsl
+#   npm install -D @rosavera/tdd-dsl
+#   npx tdd-dsl emit --target typescript contract.tdd
 ```
 
-The npm package downloads a platform binary from GitHub Releases on install. Supported platforms, release checklist, and contributor fallbacks (`TDD_DSL_BIN`, `TDD_DSL_USE_PYTHON`): [`docs/PACKAGING.md`](docs/PACKAGING.md) and [`npm/README.md`](npm/README.md).
+Once published, the npm package will download a platform binary from GitHub Releases on install. Supported platforms, release checklist, and contributor fallbacks (`TDD_DSL_BIN`, `TDD_DSL_USE_PYTHON`): [`docs/PACKAGING.md`](docs/PACKAGING.md) and [`npm/README.md`](npm/README.md).
 
 ---
 
