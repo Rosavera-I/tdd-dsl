@@ -6,9 +6,19 @@ Generated build outputs and dependency installs must stay out of Git.
 
 Ignored paths:
 
-- `dist/`
+- `dist/` (Python builds and PyInstaller output, including `dist/binaries/`)
+- `build/` (PyInstaller workdir)
+- `*.egg-info/`
 - `node_modules/`
+- `npm/node_modules/`
+- `npm/vendor/` (downloaded GitHub Release binaries from `@rosavera/tdd-dsl` postinstall)
 - Python cache files and pytest cache directories
+
+Tracked packaging sources (do commit these):
+
+- `npm/package.json`, `npm/bin/`, `npm/lib/`, `npm/scripts/`, `npm/README.md`
+- `tdd-dsl.spec`, `scripts/build_binary.py`
+- `.github/workflows/release-binaries.yml`
 
 ## Cleanup Verification
 
@@ -23,5 +33,7 @@ Because no tracked `node_modules/` or `dist/` paths were present in the current 
 If artifact paths appear later, remove them from the index without deleting local files:
 
 ```bash
-git rm -r --cached node_modules dist
+git rm -r --cached node_modules dist build npm/vendor
 ```
+
+See [PACKAGING.md](PACKAGING.md) for how vendor binaries and release assets are produced.

@@ -7,11 +7,13 @@ document      = suite target* case+
 suite         = "suite" quoted
 target        = "target" identifier quoted
 case          = "case" quoted ":" step+
-step          = given-input | when-call | then-equals
+step          = given-input | given-args | when-call | then-equals
 given-input   = indent "given input:" json-block
+given-args    = indent "given args:" json-array-block
 when-call     = indent "when call" quoted
 then-equals   = indent "then equals:" json-block
 json-block    = one-or-more indented lines parsed as JSON
+json-array-block = json-block that must parse as a JSON array
 quoted        = JSON string literal
 identifier    = [A-Za-z_][A-Za-z0-9_-]*
 ```
@@ -39,14 +41,29 @@ case "flags enterprise usage before charging":
     }
 ```
 
+Multi-arg positional calls use `given args`:
+
+```text
+case "matches equal objects":
+  given args:
+    [{"a": 1}, {"a": 1}]
+  when call "matches"
+  then equals:
+    true
+```
+
 ## Semantics
 
 - A file must declare exactly one suite before any cases.
 - A file must declare at least one target before any cases.
-- A case must contain exactly one `given input`, one `when call`, and one `then equals`.
+- A case must contain exactly one of `given input` or `given args`, plus exactly one `when call` and one `then equals`.
+- `given input` and `given args` are mutually exclusive.
+- `given args` must be a JSON array; each element becomes one positional call argument in order. An empty array means a zero-argument call.
+- A JSON array under `given input` remains a single list argument (it is not expanded).
 - JSON payloads must parse successfully.
 - `given input` may be any JSON value, but emitters can restrict what they support.
 - `then equals` may be any JSON value.
+- Vibrissa targets require `given input` as a JSON object and reject `given args`.
 
 ## Source Compatibility
 
@@ -87,10 +104,15 @@ Valid files return the same envelope with an empty `diagnostics` array. Parser d
 
 ```bash
 tdd-dsl validate [--json] [--format text|json] FILE
-tdd-dsl emit --target python|typescript|java FILE
+tdd-dsl emit --target python|typescript|java|…|vibrissa [--out-dir DIR] FILE
 tdd-dsl run --target python|typescript [--cwd DIR] FILE
 tdd-dsl discover PATTERN [--format text|json]
 ```
+
+Install the CLI from PyPI (`pip install tdd-dsl`) or npm (`npm install -D @rosavera/tdd-dsl`, then `npx tdd-dsl …`). The npm package ships a platform binary wrapper; see [PACKAGING.md](PACKAGING.md).
+
+`--out-dir` is only valid with `--target vibrissa`; it writes one Vibrissa case JSON file per case.
+`vibrissa` is emit-only — run cases with Vibrissa (`vib run`), not `tdd-dsl run`.
 
 The Python runner writes a temporary generated test file, prepends `--cwd` to
 `PYTHONPATH`, and maps generated assertion failures back to the nearest DSL case

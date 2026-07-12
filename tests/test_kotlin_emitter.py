@@ -255,5 +255,26 @@ case "adds two numbers":
             os.unlink(temp_path)
 
 
+
+    def test_emits_given_args_as_positional(self) -> None:
+        source = """
+suite "Matcher"
+target kotlin "com.example.Match"
+
+case "matches equal objects":
+  given args:
+    [{"a": 1}, {"a": 1}]
+  when call "matches"
+  then equals:
+    true
+"""
+        result = parse_text(source)
+        self.assertIsNotNone(result.document)
+        output = emit_kotlin(result.document, target_name="kotlin")
+        self.assertIn("Match.matches(", output)
+        self.assertIn("mapOf(", output)
+        self.assertIn("assertEquals(true, result)", output)
+
+
 if __name__ == "__main__":
     unittest.main()

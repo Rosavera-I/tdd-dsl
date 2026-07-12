@@ -5,6 +5,7 @@ import keyword
 import re
 
 from tdd_dsl.ast import Case, Document, Target
+from tdd_dsl.emitters.call_args import call_arg_values
 
 
 _TS_KEYWORDS = {
@@ -96,10 +97,7 @@ def _call_name(case: Case) -> str:
 
 
 def _call_arguments(case: Case) -> str:
-    step = case.step("given_input")
-    if step is None:
-        raise ValueError(f"case {case.name!r} is missing given input")
-    return _js_literal(step.value)
+    return ", ".join(_js_literal(value) for value in call_arg_values(case))
 
 
 def _expected_value(case: Case) -> object:

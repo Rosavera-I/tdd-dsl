@@ -4,4 +4,11 @@ __pycache__/
 
 # Build and dependency artifacts
 dist/
+build/
+*.egg-info/
 node_modules/
+npm/node_modules/
+npm/vendor/
+
+# PyInstaller
+*.spec.bak

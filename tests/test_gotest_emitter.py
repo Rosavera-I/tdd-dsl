@@ -324,6 +324,24 @@ case "adds two numbers":
         finally:
             os.unlink(temp_path)
 
+    def test_emits_given_args_as_positional(self) -> None:
+        source = '''
+suite "Matcher"
+target go "match"
+
+case "matches equal objects":
+  given args:
+    [{"a": 1}, {"a": 1}]
+  when call "matches"
+  then equals:
+    true
+'''
+        result = parse_text(source)
+        self.assertIsNotNone(result.document)
+        output = emit_gotest(result.document, target_name="go")
+        self.assertIn("result := matches(", output)
+        self.assertIn("map[string]interface{}", output)
+
 
 if __name__ == "__main__":
     unittest.main()

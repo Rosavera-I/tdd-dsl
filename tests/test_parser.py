@@ -82,6 +82,31 @@ class ParserTests(unittest.TestCase):
         self.assertIsNone(result.document)
         self.assertTrue(any("invalid JSON for given input" in diagnostic.message for diagnostic in result.diagnostics))
 
+    def test_given_args_parses_positional_array(self) -> None:
+        result = parse_text((FIXTURES / "valid_multi_arg.tdd").read_text(encoding="utf-8"))
+
+        self.assertTrue(result.ok, [d.message for d in result.diagnostics])
+        assert result.document is not None
+        case = result.document.cases[0]
+        self.assertIsNone(case.step("given_input"))
+        self.assertEqual(case.step("given_args").value, [{"a": 1}, {"a": 1}])
+        self.assertEqual(case.step("when_call").value, "matches")
+        self.assertEqual(case.step("then_equals").value, True)
+
+    def test_both_given_input_and_given_args_reports_conflict(self) -> None:
+        result = parse_text((FIXTURES / "invalid_both_given.tdd").read_text(encoding="utf-8"))
+
+        self.assertFalse(result.ok)
+        messages = [diagnostic.message for diagnostic in result.diagnostics]
+        self.assertTrue(any("cannot declare both given input and given args" in message for message in messages))
+
+    def test_given_args_must_be_array(self) -> None:
+        result = parse_text((FIXTURES / "invalid_given_args_not_array.tdd").read_text(encoding="utf-8"))
+
+        self.assertFalse(result.ok)
+        messages = [diagnostic.message for diagnostic in result.diagnostics]
+        self.assertTrue(any("given args must be a JSON array" in message for message in messages))
+
 
 if __name__ == "__main__":
     unittest.main()

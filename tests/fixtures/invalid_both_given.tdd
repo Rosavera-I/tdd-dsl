@@ -1,0 +1,11 @@
+suite "Matcher"
+target typescript "match"
+
+case "both forms":
+  given input:
+    {"a": 1}
+  given args:
+    [{"a": 1}, {"a": 1}]
+  when call "matches"
+  then equals:
+    true

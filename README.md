@@ -22,6 +22,9 @@
   <a href="https://pypi.org/project/tdd-dsl/">
     <img src="https://img.shields.io/pypi/v/tdd-dsl?style=flat-square&logo=pypi&color=blue" alt="PyPI Version"/>
   </a>
+  <a href="https://www.npmjs.com/package/@rosavera/tdd-dsl">
+    <img src="https://img.shields.io/npm/v/@rosavera/tdd-dsl?style=flat-square&logo=npm&color=cb3837" alt="npm Version"/>
+  </a>
   <a href="#">
     <img src="https://img.shields.io/pypi/pyversions/tdd-dsl?style=flat-square&logo=python&color=3776AB" alt="Python Versions"/>
   </a>
@@ -104,15 +107,21 @@ $ tdd-dsl emit --target java contract.tdd
 
 ## 🚀 Installation
 
-```bash
-# From PyPI (recommended)
-pip install tdd-dsl
+> **Release status:** Packaging for PyPI (`tdd-dsl`), npm (`@rosavera/tdd-dsl`), and GitHub Release binaries is **scaffolded and ready**, but those releases have **not been published yet**. Until the first `v*` tag + PyPI/npm publish, install from source (below) or use the contributor fallbacks in [`docs/PACKAGING.md`](docs/PACKAGING.md).
 
-# Or from source
+```bash
+# From source (works today)
 git clone https://github.com/JMoak/tdd-dsl.git
 cd tdd-dsl
 pip install -e .
+
+# After the first publish (not available yet):
+#   pip install tdd-dsl
+#   npm install -D @rosavera/tdd-dsl
+#   npx tdd-dsl emit --target typescript contract.tdd
 ```
+
+Once published, the npm package will download a platform binary from GitHub Releases on install. Supported platforms, release checklist, and contributor fallbacks (`TDD_DSL_BIN`, `TDD_DSL_USE_PYTHON`): [`docs/PACKAGING.md`](docs/PACKAGING.md) and [`npm/README.md`](npm/README.md).
 
 ---
 
@@ -128,6 +137,7 @@ tdd-dsl validate contract.tdd
 tdd-dsl emit --target python contract.tdd
 tdd-dsl emit --target typescript contract.tdd
 tdd-dsl emit --target java contract.tdd
+tdd-dsl emit --target vibrissa --out-dir cases/ mcp-contract.tdd
 
 # Run contract against local implementation
 tdd-dsl run --target python --cwd ./my-project contract.tdd
@@ -164,7 +174,20 @@ print(python_code)
 | 💎 Ruby | `ruby` | RSpec | ✅ Stable | ⏳ |
 | 🍎 Swift | `swift` | XCTest | ✅ Stable | ⏳ |
 | 🎯 Kotlin | `kotlin` | JUnit 5 | ✅ Stable | ⏳ |
+| 🔌 Vibrissa | `vibrissa` | MCP case JSON | ✅ Stable | emit-only → `vib run` |
 | ⚡ Zig | `zig` | std.testing | 🚧 Planned | ⏳ |
+
+---
+
+## Ecosystem
+
+The same DSL grammar authors **library** contracts (Python / TypeScript / …) and **MCP protocol** contracts (`target vibrissa`).
+
+- Library units: emit language tests and run with pytest / Vitest / etc.
+- MCP protocol: emit Vibrissa JSON (`--out-dir` for one file per case) and run with `vib run`.
+- MCP server CI should run Vibrissa against committed case JSON — **do not** install Python / tdd-dsl in that gate. Regenerate cases locally when `.tdd` changes (PyPI, `@rosavera/tdd-dsl`, or a source checkout).
+
+Distribution (PyPI + npm binaries): [docs/PACKAGING.md](docs/PACKAGING.md). See also [docs/emitters/vibrissa.md](docs/emitters/vibrissa.md).
 
 ---
 
@@ -218,6 +241,7 @@ PYTHONPATH=src python -m tdd_dsl validate tests/fixtures/valid_minimal.tdd
 - [Rust](docs/emitters/rust.md)
 - [Go](docs/emitters/go.md)
 - [Odin](docs/emitters/odin.md)
+- [Vibrissa](docs/emitters/vibrissa.md) (MCP case JSON)
 - [Zig](docs/emitters/zig.md) (planned)
 
 ---
@@ -242,7 +266,12 @@ pytest tests/
 
 # Or with unittest
 python -m unittest discover -s tests
+
+# npm wrapper smoke (Python fallback; no release binary required)
+npm run smoke --prefix npm
 ```
+
+Release binaries and npm/PyPI publishing: [docs/PACKAGING.md](docs/PACKAGING.md).
 
 ---
 

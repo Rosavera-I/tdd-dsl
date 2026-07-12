@@ -4,6 +4,7 @@ import re
 from pathlib import Path
 
 from tdd_dsl.ast import Case, Document, Target
+from tdd_dsl.emitters.call_args import call_arg_values, has_given_args
 
 
 _RUBY_KEYWORDS = {
@@ -84,10 +85,9 @@ def _call_name(case: Case) -> str:
 
 
 def _call_arguments(case: Case) -> str:
-    step = case.step("given_input")
-    if step is None:
-        raise ValueError(f"case {case.name!r} is missing given input")
-    value = step.value
+    if has_given_args(case):
+        return ", ".join(_ruby_literal(value) for value in call_arg_values(case))
+    value = call_arg_values(case)[0]
     if isinstance(value, dict) and all(_is_symbol_key(key) for key in value):
         return ", ".join(f"{key}: {_ruby_literal(item)}" for key, item in value.items())
     return _ruby_literal(value)

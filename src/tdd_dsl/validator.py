@@ -17,6 +17,7 @@ SUPPORTED_TARGETS = frozenset({
     "swift",
     "lua",
     "ruby",
+    "vibrissa",
 })
 
 
@@ -24,6 +25,7 @@ def validate_document(document: Document) -> tuple[Diagnostic, ...]:
     diagnostics: list[Diagnostic] = []
     diagnostics.extend(_duplicate_case_diagnostics(document.cases))
     diagnostics.extend(_unsupported_target_diagnostics(document))
+    diagnostics.extend(_given_args_shape_diagnostics(document.cases))
     diagnostics.extend(_backend_input_shape_diagnostics(document))
     return tuple(diagnostics)
 
@@ -54,11 +56,30 @@ def _unsupported_target_diagnostics(document: Document) -> tuple[Diagnostic, ...
     )
 
 
+def _given_args_shape_diagnostics(cases: tuple[Case, ...]) -> tuple[Diagnostic, ...]:
+    diagnostics: list[Diagnostic] = []
+    for case in cases:
+        step = case.step("given_args")
+        if step is None:
+            continue
+        if not isinstance(step.value, list):
+            diagnostics.append(
+                Diagnostic(
+                    step.line,
+                    step.column,
+                    f"given args must be a JSON array in case {case.name!r}",
+                )
+            )
+    return tuple(diagnostics)
+
+
 def _backend_input_shape_diagnostics(document: Document) -> tuple[Diagnostic, ...]:
     diagnostics: list[Diagnostic] = []
     target_languages = {target.language for target in document.targets}
     if "python" in target_languages:
         diagnostics.extend(_python_input_shape_diagnostics(document.cases))
+    if "vibrissa" in target_languages:
+        diagnostics.extend(_vibrissa_input_shape_diagnostics(document.cases))
     return tuple(diagnostics)
 
 
@@ -79,6 +100,39 @@ def _python_input_shape_diagnostics(cases: tuple[Case, ...]) -> tuple[Diagnostic
                     step.line,
                     step.column,
                     f"python target requires object input keys to be valid parameter names in case {case.name!r}",
+                )
+            )
+    return tuple(diagnostics)
+
+
+def _vibrissa_input_shape_diagnostics(cases: tuple[Case, ...]) -> tuple[Diagnostic, ...]:
+    diagnostics: list[Diagnostic] = []
+    for case in cases:
+        args = case.step("given_args")
+        if args is not None:
+            diagnostics.append(
+                Diagnostic(
+                    args.line,
+                    args.column,
+                    f"vibrissa target does not support given args; use given input with a JSON object in case {case.name!r}",
+                )
+            )
+        given = case.step("given_input")
+        if given is not None and not isinstance(given.value, dict):
+            diagnostics.append(
+                Diagnostic(
+                    given.line,
+                    given.column,
+                    f"vibrissa target requires given input to be a JSON object in case {case.name!r}",
+                )
+            )
+        when = case.step("when_call")
+        if when is not None and not str(when.value):
+            diagnostics.append(
+                Diagnostic(
+                    when.line,
+                    when.column,
+                    f"vibrissa target requires a non-empty when call in case {case.name!r}",
                 )
             )
     return tuple(diagnostics)

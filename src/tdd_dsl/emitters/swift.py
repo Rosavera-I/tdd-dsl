@@ -13,6 +13,7 @@ import re
 from pathlib import Path
 
 from tdd_dsl.ast import Case, Document, Target
+from tdd_dsl.emitters.call_args import call_arg_values, has_given_args
 
 
 _SWIFT_KEYWORDS = {
@@ -69,42 +70,41 @@ def _find_target(document: Document, language: str) -> Target:
 
 def _test_method(case: Case, target: Target, method_name: str) -> list[str]:
     """Generate a single test method."""
-    input_step = case.step("given_input")
     expected_step = case.step("then_equals")
     call_name = _call_name(case)
-    
-    if input_step is None:
-        raise ValueError(f"case {case.name!r} is missing given input")
+
     if expected_step is None:
         raise ValueError(f"case {case.name!r} is missing then equals")
-    
-    input_value = input_step.value
+
     expected_value = expected_step.value
     simple_call = _swift_identifier(call_name)
-    
+
     lines = [
         f"    func {method_name}() throws {{",
     ]
-    
-    # Generate input and call
-    if isinstance(input_value, dict):
-        lines.append(f"        // Input: {_swift_comment_repr(input_value)}")
-        struct_name = _swift_identifier(_call_name(case)).replace("make", "").replace("create", "").replace("build", "")
-        struct_name = struct_name[0].upper() + struct_name[1:] if struct_name else "Input"
-        lines.append(f"        let input = {_swift_struct_literal(input_value, struct_name)}")
-        lines.append(f"        let result = {simple_call}(input: input)")
-    elif isinstance(input_value, list):
-        lines.append(f"        // Input: {_swift_comment_repr(input_value)}")
-        lines.append(f"        let input = {_swift_array_literal(input_value)}")
-        lines.append(f"        let result = {simple_call}(input: input)")
+
+    if has_given_args(case):
+        args = ", ".join(_swift_literal(value) for value in call_arg_values(case))
+        lines.append(f"        let result = {simple_call}({args})")
     else:
-        input_arg = _swift_literal(input_value)
-        if input_arg != "()":
-            lines.append(f"        let result = {simple_call}({input_arg})")
+        input_value = call_arg_values(case)[0]
+        if isinstance(input_value, dict):
+            lines.append(f"        // Input: {_swift_comment_repr(input_value)}")
+            struct_name = _swift_identifier(_call_name(case)).replace("make", "").replace("create", "").replace("build", "")
+            struct_name = struct_name[0].upper() + struct_name[1:] if struct_name else "Input"
+            lines.append(f"        let input = {_swift_struct_literal(input_value, struct_name)}")
+            lines.append(f"        let result = {simple_call}(input: input)")
+        elif isinstance(input_value, list):
+            lines.append(f"        // Input: {_swift_comment_repr(input_value)}")
+            lines.append(f"        let input = {_swift_array_literal(input_value)}")
+            lines.append(f"        let result = {simple_call}(input: input)")
         else:
-            lines.append(f"        let result = {simple_call}()")
-    
-    # Generate assertions
+            input_arg = _swift_literal(input_value)
+            if input_arg != "()":
+                lines.append(f"        let result = {simple_call}({input_arg})")
+            else:
+                lines.append(f"        let result = {simple_call}()")
+
     if isinstance(expected_value, dict) and expected_value:
         lines.append(f"        // Expected: {_swift_comment_repr(expected_value)}")
         for key, val in expected_value.items():
@@ -114,9 +114,9 @@ def _test_method(case: Case, target: Target, method_name: str) -> list[str]:
         lines.append(f"        XCTAssertEqual(result, {_swift_array_literal(expected_value)})")
     else:
         lines.append(f"        XCTAssertEqual(result, {_swift_literal(expected_value)})")
-    
+
     lines.append("    }")
-    
+
     return lines
 
 

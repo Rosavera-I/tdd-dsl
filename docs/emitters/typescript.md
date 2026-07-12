@@ -4,6 +4,22 @@ Generates idiomatic **Vitest** test files from TDD DSL contracts.
 
 ---
 
+## Authoring install
+
+For TypeScript projects, the intended install is `@rosavera/tdd-dsl` (no local Python once a matching GitHub Release binary exists). **That npm package and the release binaries are not published yet** — until then, emit from a source checkout (`pip install -e .` / `PYTHONPATH=src`) or use the npm tree with `TDD_DSL_USE_PYTHON=1`.
+
+```bash
+# After the first publish (not available yet):
+npm install -D @rosavera/tdd-dsl
+npx tdd-dsl emit --target typescript contract.tdd > contract.test.ts
+```
+
+Details, platforms, and contributor fallbacks: [PACKAGING.md](../PACKAGING.md) and [`npm/README.md`](../../npm/README.md).
+
+Emitted `.test.ts` files are ordinary Vitest tests. Many teams commit them and regenerate when the `.tdd` contract changes so CI only needs Vitest—not the emitter.
+
+---
+
 ## Framework Overview
 
 | Attribute | Value |
@@ -190,7 +206,8 @@ npx vitest
 ### Using the Runner
 
 ```bash
-PYTHONPATH=src python -m tdd_dsl run --target typescript --cwd ./my-project calculator.tdd
+tdd-dsl run --target typescript --cwd ./my-project calculator.tdd
+# or: npx tdd-dsl run --target typescript --cwd ./my-project calculator.tdd
 ```
 
 The runner:
@@ -339,19 +356,21 @@ case "adds two numbers":
 Emit and run:
 
 ```bash
-PYTHONPATH=src python -m tdd_dsl emit --target typescript calculator.tdd > calculator.test.ts
+npx tdd-dsl emit --target typescript calculator.tdd > calculator.test.ts
 npx vitest run calculator.test.ts
 ```
 
 Or use the runner directly:
 
 ```bash
-PYTHONPATH=src python -m tdd_dsl run --target typescript --cwd . calculator.tdd
+npx tdd-dsl run --target typescript --cwd . calculator.tdd
 ```
 
 ---
 
 ## See Also
 
+- [PACKAGING.md](../PACKAGING.md) — npm binary install and release flow
+- [`@rosavera/tdd-dsl`](../../npm/README.md) — npm package README
 - [Vitest documentation](https://vitest.dev/guide/)
 - [Vitest API reference](https://vitest.dev/api/)

@@ -233,6 +233,25 @@ case "adds two numbers":
         finally:
             os.unlink(temp_path)
 
+    def test_emits_given_args_as_positional(self) -> None:
+        source = '''
+suite "Matcher"
+target java "com.example.Match"
+
+case "matches equal objects":
+  given args:
+    [{"a": 1}, {"a": 1}]
+  when call "matches"
+  then equals:
+    true
+'''
+        result = parse_text(source)
+        self.assertIsNotNone(result.document)
+        output = emit_junit(result.document, target_name="java")
+        self.assertIn("Match.matches(", output)
+        self.assertIn("java.util.Map.of(", output)
+        self.assertIn("assertEquals(true, result);", output)
+
 
 if __name__ == "__main__":
     unittest.main()

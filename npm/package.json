@@ -1,0 +1,38 @@
+{
+  "name": "@rosavera/tdd-dsl",
+  "version": "0.1.0",
+  "description": "LLM-friendly TDD DSL CLI — emit polyglot tests without a local Python install.",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/JMoak/tdd-dsl.git",
+    "directory": "npm"
+  },
+  "homepage": "https://github.com/JMoak/tdd-dsl#readme",
+  "bugs": {
+    "url": "https://github.com/JMoak/tdd-dsl/issues"
+  },
+  "bin": {
+    "tdd-dsl": "./bin/tdd-dsl.js"
+  },
+  "files": [
+    "bin",
+    "lib",
+    "scripts",
+    "README.md"
+  ],
+  "scripts": {
+    "postinstall": "node ./lib/install.js",
+    "smoke": "node ./scripts/smoke.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "keywords": [
+    "tdd",
+    "dsl",
+    "vitest",
+    "testing",
+    "cli"
+  ]
+}

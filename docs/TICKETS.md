@@ -116,3 +116,15 @@ Acceptance:
 - Generate multiple assertEquals calls for object expected values.
 - Add --target java support to CLI emit command.
 - Include comprehensive test coverage and golden fixtures.
+
+## Ticket 13: npm Binary Packaging (`@rosavera/tdd-dsl`)
+
+Status: done
+
+Acceptance:
+
+- Add `npm/` package `@rosavera/tdd-dsl` with `tdd-dsl` bin wrapper and postinstall binary download.
+- Build platform binaries with PyInstaller (`tdd-dsl.spec`, `scripts/build_binary.py`).
+- Add GitHub Actions release workflow for `v*` tags uploading linux/mac/win assets.
+- Keep npm `version` in lockstep with `pyproject.toml`; document release checklist in `docs/PACKAGING.md`.
+- Extend packaging tests and provide a Python-fallback smoke path for pre-release use.

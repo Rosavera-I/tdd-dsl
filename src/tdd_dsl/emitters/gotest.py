@@ -15,6 +15,7 @@ import re
 from pathlib import Path
 
 from tdd_dsl.ast import Case, Document, Target
+from tdd_dsl.emitters.call_args import call_arg_values, has_given_args
 
 
 _GO_KEYWORDS = {
@@ -134,35 +135,31 @@ def _unique_name(base: str, used: set[str]) -> str:
 def _test_body(case: Case, target: Target) -> list[str]:
     """Generate the body of a Go test function."""
     lines = []
-    
-    input_step = case.step("given_input")
+
     expected_step = case.step("then_equals")
     call_name = _call_name(case)
-    
-    if input_step is None:
-        raise ValueError(f"case {case.name!r} is missing given input")
+
     if expected_step is None:
         raise ValueError(f"case {case.name!r} is missing then equals")
-    
-    input_value = input_step.value
+
     expected_value = expected_step.value
-    
-    # Generate input variable
-    input_literal = _go_literal(input_value)
-    lines.append(f"    input := {input_literal}")
-    input_arg = "input"
-    
-    # Call the function under test
-    lines.append(f"    result := {call_name}({input_arg})")
+
+    if has_given_args(case):
+        args = ", ".join(_go_literal(value) for value in call_arg_values(case))
+        lines.append(f"    result := {call_name}({args})")
+    else:
+        input_value = call_arg_values(case)[0]
+        input_literal = _go_literal(input_value)
+        lines.append(f"    input := {input_literal}")
+        lines.append(f"    result := {call_name}(input)")
     lines.append("")
-    
-    # Generate expected and assertion
+
     expected_literal = _go_literal(expected_value)
     lines.append(f"    expected := {expected_literal}")
     lines.append("    if !reflect.DeepEqual(result, expected) {")
     lines.append('        t.Errorf("expected %v, got %v", expected, result)')
     lines.append("    }")
-    
+
     return lines
 
 

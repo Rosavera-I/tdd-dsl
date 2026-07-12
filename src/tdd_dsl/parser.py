@@ -149,6 +149,12 @@ class _Parser:
                     steps.append(Step("given_input", value, line.number, line.indent + 1))
                 continue
 
+            if line.text == "given args:":
+                value = self._parse_json_block(line, "given args")
+                if value is not _Missing:
+                    steps.append(Step("given_args", value, line.number, line.indent + 1))
+                continue
+
             when_match = _WHEN_RE.match(line.text)
             if when_match:
                 call, when_diag = _parse_json_string(when_match.group(1).strip(), line.number, line.indent + line.text.index(when_match.group(1)) + 1)
@@ -165,12 +171,13 @@ class _Parser:
                     steps.append(Step("then_equals", value, line.number, line.indent + 1))
                 continue
 
-            self._error(line, "expected 'given input:', 'when call \"name\"', or 'then equals:'")
+            self._error(line, "expected 'given input:', 'given args:', 'when call \"name\"', or 'then equals:'")
             self.index += 1
 
         first_by_kind: dict[str, Step] = {}
         labels_by_kind = {
             "given_input": "given input",
+            "given_args": "given args",
             "when_call": "when call",
             "then_equals": "then equals",
         }
@@ -188,8 +195,23 @@ class _Parser:
             )
 
         found = set(first_by_kind)
+        has_input = "given_input" in found
+        has_args = "given_args" in found
+        if has_input and has_args:
+            second = first_by_kind["given_args"] if first_by_kind["given_input"].line < first_by_kind["given_args"].line else first_by_kind["given_input"]
+            self.diagnostics.append(
+                Diagnostic(
+                    second.line,
+                    second.column,
+                    f"case '{name}' cannot declare both given input and given args",
+                )
+            )
+        elif not has_input and not has_args:
+            self.diagnostics.append(
+                Diagnostic(header.number, header.indent + 1, f"case '{name}' requires given input or given args")
+            )
+
         for kind, label in (
-            ("given_input", "given input"),
             ("when_call", "when call"),
             ("then_equals", "then equals"),
         ):

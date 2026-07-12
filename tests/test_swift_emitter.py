@@ -309,6 +309,24 @@ case "adds two numbers":
         finally:
             os.unlink(temp_path)
 
+    def test_emits_given_args_as_positional(self) -> None:
+        source = '''
+suite "Matcher"
+target swift "match"
+
+case "matches equal objects":
+  given args:
+    [1, 2]
+  when call "matches"
+  then equals:
+    true
+'''
+        result = parse_text(source)
+        self.assertIsNotNone(result.document)
+        output = emit_swift(result.document, target_name="swift")
+        self.assertIn("let result = matches(1, 2)", output)
+        self.assertIn("XCTAssertEqual(result, true)", output)
+
 
 if __name__ == "__main__":
     unittest.main()

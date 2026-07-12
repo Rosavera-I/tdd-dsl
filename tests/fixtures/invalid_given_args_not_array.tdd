@@ -1,0 +1,9 @@
+suite "Matcher"
+target typescript "match"
+
+case "non array args":
+  given args:
+    {"a": 1}
+  when call "matches"
+  then equals:
+    true
