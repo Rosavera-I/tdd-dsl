@@ -35,7 +35,7 @@ class RunnerTests(unittest.TestCase):
             result = run_file(contract, "python", cwd=root)
 
             self.assertNotEqual(result.exit_code, 0)
-            self.assertIn(f"{contract}:4:1: case 'adds two numbers': generated test failed", result.output)
+            self.assertIn(f"{contract.as_posix()}:4:1: case 'adds two numbers': generated test failed", result.output)
             self.assertIn("AssertionError", result.output)
 
 

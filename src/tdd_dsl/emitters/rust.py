@@ -10,6 +10,7 @@ import re
 from pathlib import Path
 
 from tdd_dsl.ast import Case, Document, Target
+from tdd_dsl.emitters.call_args import call_arg_values, has_given_args
 
 
 _RUST_KEYWORDS = {
@@ -68,51 +69,46 @@ def _call_name(case: Case) -> str:
 def _test_body(case: Case) -> list[str]:
     """Generate the body of a test function."""
     lines = []
-    
-    input_step = case.step("given_input")
+
     expected_step = case.step("then_equals")
     call_name = _call_name(case)
-    
-    if input_step is None:
-        raise ValueError(f"case {case.name!r} is missing given input")
+
     if expected_step is None:
         raise ValueError(f"case {case.name!r} is missing then equals")
-    
-    input_value = input_step.value
+
     expected_value = expected_step.value
-    
-    # Generate input variable with type annotation if complex
-    if isinstance(input_value, dict):
-        lines.append(f"    // Input: {_rust_comment_repr(input_value)}")
-        lines.append(f"    let input = {_rust_map_literal(input_value)};")
-        input_arg = "&input"
-    elif isinstance(input_value, list):
-        lines.append(f"    // Input: {_rust_comment_repr(input_value)}")
-        lines.append(f"    let input = {_rust_list_literal(input_value)};")
-        input_arg = "&input"
-    elif input_value is None:
-        input_arg = "()"
+
+    if has_given_args(case):
+        args = ", ".join(_rust_literal(value) for value in call_arg_values(case))
+        lines.append(f"    let result = {call_name}({args});")
     else:
-        input_arg = _rust_literal(input_value)
-    
-    # Call the function under test
-    lines.append(f"    let result = {call_name}({input_arg});")
-    
-    # Generate assertion
+        input_value = call_arg_values(case)[0]
+        if isinstance(input_value, dict):
+            lines.append(f"    // Input: {_rust_comment_repr(input_value)}")
+            lines.append(f"    let input = {_rust_map_literal(input_value)};")
+            input_arg = "&input"
+        elif isinstance(input_value, list):
+            lines.append(f"    // Input: {_rust_comment_repr(input_value)}")
+            lines.append(f"    let input = {_rust_list_literal(input_value)};")
+            input_arg = "&input"
+        elif input_value is None:
+            input_arg = "()"
+        else:
+            input_arg = _rust_literal(input_value)
+        lines.append(f"    let result = {call_name}({input_arg});")
+
     expected_literal = _rust_literal(expected_value)
     if isinstance(expected_value, dict) and expected_value:
-        # For expected objects, assert field by field for better error messages
         lines.append(f"    // Expected: {_rust_comment_repr(expected_value)}")
         for key, val in expected_value.items():
             field_accessor = f'result.{_snake_case(str(key))}'
             lines.append(f"    assert_eq!({_rust_literal(val)}, {field_accessor});")
     elif isinstance(expected_value, (list, tuple)) and len(expected_value) > 3:
-        # For long lists, use a binding
         lines.append(f"    let expected = {expected_literal};")
         lines.append(f"    assert_eq!(expected, result);")
     else:
         lines.append(f"    assert_eq!({expected_literal}, result);")
-    
+
     return lines
 
 

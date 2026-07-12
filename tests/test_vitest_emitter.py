@@ -48,6 +48,17 @@ class VitestEmitterTests(unittest.TestCase):
         self.assertIn('import { add } from "calculator";', completed.stdout)
         self.assertIn("expect(result).toEqual(5);", completed.stdout)
 
+    def test_emit_vitest_given_args_as_positional(self) -> None:
+        result = parse_text((FIXTURES / "valid_multi_arg.tdd").read_text(encoding="utf-8"))
+        assert result.document is not None
+
+        output = emit_vitest(result.document)
+
+        self.assertIn("const result = matches({", output)
+        self.assertIn("a: 1", output)
+        self.assertIn("}, {", output)
+        self.assertIn("expect(result).toEqual(true);", output)
+
 
 if __name__ == "__main__":
     unittest.main()

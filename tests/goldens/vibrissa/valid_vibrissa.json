@@ -1,0 +1,36 @@
+[
+  {
+    "name": "echo basic",
+    "tool": "echo",
+    "args": {
+      "text": "hello"
+    },
+    "expect": {
+      "content": [
+        {
+          "type": "text",
+          "text": "hello"
+        }
+      ]
+    }
+  },
+  {
+    "name": "GET TIME converts timezones",
+    "tool": "GET TIME",
+    "args": {
+      "datetime": "2024-12-25T15:00:00Z",
+      "timezones": [
+        "America/New_York",
+        "Europe/London"
+      ]
+    },
+    "expect": {
+      "$partial": true,
+      "content": [
+        {
+          "type": "text"
+        }
+      ]
+    }
+  }
+]

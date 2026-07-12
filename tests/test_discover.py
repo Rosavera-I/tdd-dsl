@@ -80,7 +80,7 @@ class DiscoverTests(unittest.TestCase):
         self.assertIn("files", payload)
         self.assertIn("total", payload)
         self.assertIn("failed", payload)
-        self.assertEqual(payload["total"], 3)
+        self.assertEqual(payload["total"], len(list(FIXTURES.glob("valid*.tdd"))))
         self.assertEqual(payload["failed"], 0)
 
         # Check file entry structure

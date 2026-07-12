@@ -21,7 +21,7 @@ class MutationSmokeTests(unittest.TestCase):
     def test_renamed_when_mutation_fails_for_unrecognized_step(self) -> None:
         messages = _diagnostic_messages("mutation_renamed_when.tdd")
 
-        self.assertIn("expected 'given input:', 'when call \"name\"', or 'then equals:'", messages)
+        self.assertIn("expected 'given input:', 'given args:', 'when call \"name\"', or 'then equals:'", messages)
         self.assertIn("case 'adds two numbers' requires when call", messages)
 
 

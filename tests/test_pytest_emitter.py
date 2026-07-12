@@ -45,6 +45,15 @@ class PytestEmitterTests(unittest.TestCase):
         self.assertIn("import calculator", completed.stdout)
         self.assertIn("assert result == 5", completed.stdout)
 
+    def test_emit_pytest_given_args_as_positional(self) -> None:
+        result = parse_text((FIXTURES / "valid_multi_arg.tdd").read_text(encoding="utf-8"))
+        assert result.document is not None
+
+        output = emit_pytest(result.document)
+
+        self.assertIn("result = match.matches({'a': 1}, {'a': 1})", output)
+        self.assertIn("assert result == True", output)
+
 
 if __name__ == "__main__":
     unittest.main()

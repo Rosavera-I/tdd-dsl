@@ -1,0 +1,91 @@
+# Packaging and Distribution
+
+tdd-dsl has one compiler (Python) and two install surfaces for the same CLI.
+
+| Surface | Package | Audience |
+|---------|---------|----------|
+| PyPI | `tdd-dsl` | Python projects, contributors |
+| npm | `@rosavera/tdd-dsl` | TypeScript / Node projects |
+
+Both expose the `tdd-dsl` command (`validate`, `emit`, `run`, `discover`, …). The npm package does **not** reimplement the compiler: it downloads a PyInstaller binary built from this repo.
+
+## Layout
+
+```text
+pyproject.toml              # Python package + console script
+npm/package.json            # @rosavera/tdd-dsl (version must match)
+tdd-dsl.spec                # PyInstaller one-file spec
+scripts/build_binary.py     # Rename build output to release asset names
+.github/workflows/release-binaries.yml
+```
+
+## Supported binary platforms
+
+Release assets (GitHub Releases on `JMoak/tdd-dsl`):
+
+| Asset | Host |
+|-------|------|
+| `tdd-dsl-linux-x64` | Linux x86_64 |
+| `tdd-dsl-darwin-x64` | macOS Intel |
+| `tdd-dsl-darwin-arm64` | macOS Apple Silicon |
+| `tdd-dsl-win32-x64.exe` | Windows x64 |
+
+The npm postinstall maps `process.platform` + `process.arch` to one of these assets and stores it under `npm/vendor/` (gitignored).
+
+## Install
+
+```bash
+# Python
+pip install tdd-dsl
+
+# Node / TypeScript (no local Python required after a matching release exists)
+npm install -D @rosavera/tdd-dsl
+npx tdd-dsl emit --target typescript contract.tdd
+```
+
+Contributor / pre-release fallbacks for the npm wrapper:
+
+| Variable | Effect |
+|----------|--------|
+| `TDD_DSL_BIN` | Path to a local binary |
+| `TDD_DSL_USE_PYTHON=1` | Use `python -m tdd_dsl` |
+| `TDD_DSL_PYTHON` | Python executable for that fallback |
+| `TDD_DSL_SKIP_DOWNLOAD=1` | Skip postinstall download |
+
+From a repo checkout:
+
+```bash
+npm run smoke --prefix npm
+```
+
+## Release checklist
+
+1. Bump **both** [`pyproject.toml`](../pyproject.toml) and [`npm/package.json`](../npm/package.json) to the same version.
+2. Tag and push `vX.Y.Z` (example: `v0.1.0`).
+3. Wait for [Release binaries](../.github/workflows/release-binaries.yml) to upload platform assets to the GitHub Release.
+4. Publish Python: `python -m build && twine upload dist/*` (or your usual PyPI flow).
+5. Publish npm from `npm/`: `npm publish --access public` (requires `@rosavera` org access).
+
+Do not auto-publish npm from CI until an `NPM_TOKEN` secret and publish job are intentionally added.
+
+## Local binary build
+
+```bash
+pip install .
+pip install pyinstaller
+python scripts/build_binary.py
+# → dist/binaries/tdd-dsl-<platform-key>[.exe]
+```
+
+Optional:
+
+```bash
+export TDD_DSL_BIN="$PWD/dist/binaries/tdd-dsl-win32-x64.exe"   # or your platform asset
+node npm/bin/tdd-dsl.js validate tests/fixtures/valid_minimal.tdd
+```
+
+## Related docs
+
+- [`npm/README.md`](../npm/README.md) — npm consumer docs
+- [`GIT_HYGIENE.md`](GIT_HYGIENE.md) — ignored build/vendor paths
+- Root [`README.md`](../README.md) — primary install section

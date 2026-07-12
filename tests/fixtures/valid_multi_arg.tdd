@@ -1,0 +1,10 @@
+suite "Matcher"
+target typescript "match"
+target python "match"
+
+case "matches equal objects":
+  given args:
+    [{"a": 1}, {"a": 1}]
+  when call "matches"
+  then equals:
+    true

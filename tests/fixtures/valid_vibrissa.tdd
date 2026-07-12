@@ -1,0 +1,24 @@
+suite "Echo MCP contract"
+target vibrissa "echo-server"
+
+case "echo basic":
+  given input:
+    {"text": "hello"}
+  when call "echo"
+  then equals:
+    {
+      "content": [{"type": "text", "text": "hello"}]
+    }
+
+case "GET TIME converts timezones":
+  given input:
+    {
+      "datetime": "2024-12-25T15:00:00Z",
+      "timezones": ["America/New_York", "Europe/London"]
+    }
+  when call "GET TIME"
+  then equals:
+    {
+      "$partial": true,
+      "content": [{"type": "text"}]
+    }

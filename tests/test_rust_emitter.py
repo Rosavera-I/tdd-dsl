@@ -281,5 +281,25 @@ case "adds two numbers":
             os.unlink(temp_path)
 
 
+
+    def test_emits_given_args_as_positional(self) -> None:
+        source = """
+suite "Matcher"
+target rust "match"
+
+case "matches equal objects":
+  given args:
+    [1, 2]
+  when call "matches"
+  then equals:
+    true
+"""
+        result = parse_text(source)
+        self.assertIsNotNone(result.document)
+        output = emit_rust(result.document, target_name="rust")
+        self.assertIn("let result = matches(1, 2);", output)
+        self.assertIn("assert_eq!(true, result);", output)
+
+
 if __name__ == "__main__":
     unittest.main()

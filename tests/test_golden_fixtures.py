@@ -10,6 +10,7 @@ from tdd_dsl.emitters.pytest import emit_pytest
 from tdd_dsl.emitters.ruby import emit_rspec
 from tdd_dsl.emitters.rust import emit_rust
 from tdd_dsl.emitters.swift import emit_swift
+from tdd_dsl.emitters.vibrissa import emit_vibrissa
 from tdd_dsl.emitters.vitest import emit_vitest
 from tdd_dsl.emitters.xunit import emit_xunit
 from tdd_dsl.parser import parse_text
@@ -185,6 +186,18 @@ class GoldenFixtureTests(unittest.TestCase):
 
         self.assertEqual(first, second)
 
+    def test_vibrissa_golden_matches_vibrissa_fixture(self) -> None:
+        self.assertGolden(
+            actual=_emit_fixture("valid_vibrissa.tdd", "vibrissa"),
+            golden=GOLDENS / "vibrissa" / "valid_vibrissa.json",
+        )
+
+    def test_vibrissa_output_is_stable_across_repeated_emits(self) -> None:
+        first = _emit_fixture("valid_vibrissa.tdd", "vibrissa")
+        second = _emit_fixture("valid_vibrissa.tdd", "vibrissa")
+
+        self.assertEqual(first, second)
+
     def assertGolden(self, actual: str, golden: Path) -> None:
         if os.environ.get(UPDATE_ENV) == "1":
             golden.parent.mkdir(parents=True, exist_ok=True)
@@ -216,6 +229,8 @@ def _emit_fixture(name: str, target: str) -> str:
         return emit_lua(result.document, target_name="lua", source_path=f"tests/fixtures/{name}")
     if target == "ruby":
         return emit_rspec(result.document, target_name="ruby", source_path=f"tests/fixtures/{name}")
+    if target == "vibrissa":
+        return emit_vibrissa(result.document)
     raise ValueError(f"unsupported test target: {target}")
 
 

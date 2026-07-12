@@ -15,6 +15,7 @@ import re
 from pathlib import Path
 
 from tdd_dsl.ast import Case, Document, Target
+from tdd_dsl.emitters.call_args import call_arg_values, has_given_args
 
 
 _JAVA_KEYWORDS = {
@@ -87,36 +88,32 @@ def _method_body(case: Case, target: Target) -> list[str]:
     """Generate the method body for a test case."""
     lines = []
 
-    # Get input and expected values
-    input_step = case.step("given_input")
     expected_step = case.step("then_equals")
     call_name = _call_name(case)
 
-    if input_step is None:
-        raise ValueError(f"case {case.name!r} is missing given input")
     if expected_step is None:
         raise ValueError(f"case {case.name!r} is missing then equals")
 
-    input_value = input_step.value
     expected_value = expected_step.value
-
-    # Declare input variable with appropriate type
-    if isinstance(input_value, dict):
-        lines.append(f"        // Input: {_java_comment_repr(input_value)}")
-        lines.append(f"        var input = {_java_map_literal(input_value)};")
-        input_arg = "input"
-    elif isinstance(input_value, list):
-        lines.append(f"        // Input: {_java_comment_repr(input_value)}")
-        lines.append(f"        var input = {_java_list_literal(input_value)};")
-        input_arg = "input"
-    else:
-        input_arg = _java_literal(input_value)
-
-    # Call the method under test (use simple class name for static method call)
     simple_class = target.module.split(".")[-1]
-    lines.append(f"        var result = {simple_class}.{call_name}({input_arg});")
 
-    # Assert expected value
+    if has_given_args(case):
+        args = ", ".join(_java_value_literal(value) for value in call_arg_values(case))
+        lines.append(f"        var result = {simple_class}.{call_name}({args});")
+    else:
+        input_value = call_arg_values(case)[0]
+        if isinstance(input_value, dict):
+            lines.append(f"        // Input: {_java_comment_repr(input_value)}")
+            lines.append(f"        var input = {_java_map_literal(input_value)};")
+            input_arg = "input"
+        elif isinstance(input_value, list):
+            lines.append(f"        // Input: {_java_comment_repr(input_value)}")
+            lines.append(f"        var input = {_java_list_literal(input_value)};")
+            input_arg = "input"
+        else:
+            input_arg = _java_literal(input_value)
+        lines.append(f"        var result = {simple_class}.{call_name}({input_arg});")
+
     if isinstance(expected_value, dict):
         lines.append(f"        // Expected: {_java_comment_repr(expected_value)}")
         for key, val in expected_value.items():
@@ -128,6 +125,14 @@ def _method_body(case: Case, target: Target) -> list[str]:
         lines.append(f"        assertEquals({_java_literal(expected_value)}, result);")
 
     return lines
+
+
+def _java_value_literal(value: object) -> str:
+    if isinstance(value, dict):
+        return _java_map_literal(value)
+    if isinstance(value, list):
+        return _java_list_literal(value)
+    return _java_literal(value)
 
 
 def _source_map_comment(source_path: str | Path, case: Case) -> str:

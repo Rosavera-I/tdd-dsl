@@ -7,6 +7,7 @@ from pprint import pformat
 from pathlib import Path
 
 from tdd_dsl.ast import Case, Document, Target
+from tdd_dsl.emitters.call_args import call_arg_values, has_given_args
 
 
 def emit_pytest(document: Document, target_name: str = "python", source_path: str | Path | None = None) -> str:
@@ -83,10 +84,10 @@ def _assertion(expected: object) -> list[str]:
 
 
 def _call_arguments(case: Case) -> list[str]:
-    step = case.step("given_input")
-    if step is None:
-        raise ValueError(f"case {case.name!r} is missing given input")
-    value = step.value
+    if has_given_args(case):
+        return [_python_literal(value) for value in call_arg_values(case)]
+    values = call_arg_values(case)
+    value = values[0]
     if isinstance(value, dict) and all(isinstance(key, str) and key.isidentifier() and not keyword.iskeyword(key) for key in value):
         return [f"{key}={_python_literal(item)}" for key, item in value.items()]
     return [_python_literal(value)]

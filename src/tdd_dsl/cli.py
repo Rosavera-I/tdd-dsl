@@ -15,11 +15,40 @@ from .emitters.pytest import emit_pytest
 from .emitters.ruby import emit_rspec
 from .emitters.rust import emit_rust
 from .emitters.swift import emit_swift
+from .emitters.vibrissa import emit_vibrissa, emit_vibrissa_files
 from .emitters.vitest import emit_vitest
 from .emitters.xunit import emit_xunit
 from .lsp import main as lsp_main
 from .parser import parse_text
 from .runner import run_file
+
+_EMIT_TARGETS = [
+    "python",
+    "typescript",
+    "java",
+    "kotlin",
+    "go",
+    "rust",
+    "odin",
+    "csharp",
+    "swift",
+    "lua",
+    "ruby",
+    "vibrissa",
+]
+_RUN_TARGETS = [
+    "python",
+    "typescript",
+    "java",
+    "kotlin",
+    "go",
+    "rust",
+    "odin",
+    "csharp",
+    "swift",
+    "lua",
+    "ruby",
+]
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -38,11 +67,17 @@ def main(argv: list[str] | None = None) -> int:
 
     emit = subcommands.add_parser("emit", help="emit tests from a .tdd file")
     emit.add_argument("file", type=Path)
-    emit.add_argument("--target", choices=["python", "typescript", "java", "kotlin", "go", "rust", "odin", "csharp", "swift", "lua", "ruby"], required=True)
+    emit.add_argument("--target", choices=_EMIT_TARGETS, required=True)
+    emit.add_argument(
+        "--out-dir",
+        type=Path,
+        default=None,
+        help="write one Vibrissa case JSON file per case (vibrissa target only)",
+    )
 
     run = subcommands.add_parser("run", help="generate and run tests from a .tdd file")
     run.add_argument("file", type=Path)
-    run.add_argument("--target", choices=["python", "typescript", "java", "kotlin", "go", "rust", "odin", "csharp", "swift", "lua", "ruby"], required=True)
+    run.add_argument("--target", choices=_RUN_TARGETS, required=True)
     run.add_argument("--cwd", type=Path, default=None, help="working directory for the generated test process")
 
     discover = subcommands.add_parser("discover", help="discover and validate .tdd files matching a pattern")
@@ -57,7 +92,9 @@ def main(argv: list[str] | None = None) -> int:
             parser.error("validate --json cannot be combined with --format json")
         return _validate(args.file, args.json, args.format)
     if args.command == "emit":
-        return _emit(args.file, args.target)
+        if args.out_dir is not None and args.target != "vibrissa":
+            parser.error("--out-dir is only valid with --target vibrissa")
+        return _emit(args.file, args.target, out_dir=args.out_dir)
     if args.command == "run":
         return _run(args.file, args.target, args.cwd)
     if args.command == "discover":
@@ -90,7 +127,7 @@ def _validate(path: Path, print_json: bool, output_format: str) -> int:
     return 0
 
 
-def _emit(path: Path, target: str) -> int:
+def _emit(path: Path, target: str, out_dir: Path | None = None) -> int:
     result = parse_text(path.read_text(encoding="utf-8"))
     if result.diagnostics:
         for diagnostic in result.diagnostics:
@@ -98,6 +135,8 @@ def _emit(path: Path, target: str) -> int:
         return 1
 
     assert result.document is not None
+    if target == "vibrissa":
+        return _emit_vibrissa(result.document, out_dir)
     if target == "python":
         print(emit_pytest(result.document), end="")
         return 0
@@ -136,6 +175,23 @@ def _emit(path: Path, target: str) -> int:
     return 2
 
 
+def _emit_vibrissa(document: Any, out_dir: Path | None) -> int:
+    if out_dir is None:
+        print(emit_vibrissa(document), end="")
+        return 0
+
+    out_dir.mkdir(parents=True, exist_ok=True)
+    for filename, text in emit_vibrissa_files(document):
+        destination = out_dir / filename
+        destination.write_text(text, encoding="utf-8")
+        try:
+            printed = destination.resolve().relative_to(Path.cwd().resolve())
+        except ValueError:
+            printed = destination
+        print(printed)
+    return 0
+
+
 def _run(path: Path, target: str, cwd: Path | None) -> int:
     result = run_file(path, target, cwd=cwd)
     print(result.output, end="")
@@ -162,8 +218,14 @@ def _to_lsp_diagnostic(path: Path, diagnostic: Any) -> dict[str, Any]:
 def _suggested_fix(message: str) -> str:
     if "requires then equals" in message:
         return "Add a 'then equals:' step with the expected JSON payload."
-    if "requires given input" in message:
-        return "Add a 'given input:' step with a JSON payload."
+    if "requires given input or given args" in message:
+        return "Add a 'given input:' or 'given args:' step with a JSON payload."
+    if "cannot declare both given input and given args" in message:
+        return "Keep either 'given input:' (one value) or 'given args:' (positional array), not both."
+    if "given args must be a JSON array" in message:
+        return "Change 'given args:' to a JSON array of positional arguments."
+    if "does not support given args" in message:
+        return "Use 'given input:' with a JSON object for vibrissa targets."
     if "requires when call" in message:
         return 'Add a \'when call "functionName"\' step.'
     if "invalid JSON" in message:

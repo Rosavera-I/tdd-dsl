@@ -16,6 +16,7 @@ import re
 from pathlib import Path
 
 from tdd_dsl.ast import Case, Document, Target
+from tdd_dsl.emitters.call_args import call_arg_values, has_given_args
 
 
 _ODIN_KEYWORDS = {
@@ -144,57 +145,52 @@ def _unique_name(base: str, used: set[str]) -> str:
 def _test_body(case: Case, target: Target) -> list[str]:
     """Generate the body of an Odin test procedure."""
     lines = []
-    
-    input_step = case.step("given_input")
+
     expected_step = case.step("then_equals")
     call_name = _call_name(case)
-    
-    if input_step is None:
-        raise ValueError(f"case {case.name!r} is missing given input")
+
     if expected_step is None:
         raise ValueError(f"case {case.name!r} is missing then equals")
-    
-    input_value = input_step.value
+
     expected_value = expected_step.value
-    
-    # Generate input variable
-    if isinstance(input_value, dict):
-        if input_value:
-            lines.append(f"    // Input: {_odin_comment_repr(input_value)}")
-            lines.append(f"    input := {_odin_struct_literal(input_value)}")
-            input_arg = "input"
-        else:
-            input_arg = "{}"
-    elif isinstance(input_value, (list, tuple)):
-        if input_value:
-            lines.append(f"    // Input: {_odin_comment_repr(input_value)}")
-            lines.append(f"    input := {_odin_array_literal(input_value)}")
-            input_arg = "input"
-        else:
-            input_arg = "[]"
-    elif input_value is None:
-        input_arg = "nil"
+
+    if has_given_args(case):
+        args = ", ".join(_odin_literal(value) for value in call_arg_values(case))
+        lines.append(f"    result := {call_name}({args})")
     else:
-        input_arg = _odin_literal(input_value)
-    
-    # Call the function under test
-    lines.append(f"    result := {call_name}({input_arg})")
+        input_value = call_arg_values(case)[0]
+        if isinstance(input_value, dict):
+            if input_value:
+                lines.append(f"    // Input: {_odin_comment_repr(input_value)}")
+                lines.append(f"    input := {_odin_struct_literal(input_value)}")
+                input_arg = "input"
+            else:
+                input_arg = "{}"
+        elif isinstance(input_value, (list, tuple)):
+            if input_value:
+                lines.append(f"    // Input: {_odin_comment_repr(input_value)}")
+                lines.append(f"    input := {_odin_array_literal(input_value)}")
+                input_arg = "input"
+            else:
+                input_arg = "[]"
+        elif input_value is None:
+            input_arg = "nil"
+        else:
+            input_arg = _odin_literal(input_value)
+        lines.append(f"    result := {call_name}({input_arg})")
     lines.append("")
-    
-    # Generate assertion
+
     if isinstance(expected_value, dict) and expected_value:
-        # For expected structs, assert field by field for better error messages
         lines.append(f"    // Expected: {_odin_comment_repr(expected_value)}")
         for key, val in expected_value.items():
             field_name = _snake_case(str(key))
             lines.append(f"    testing.expect_value(t, result.{field_name}, {_odin_literal(val)})")
     elif isinstance(expected_value, (list, tuple)) and len(expected_value) > 3:
-        # For long arrays, use a binding
         lines.append(f"    expected := {_odin_literal(expected_value)}")
         lines.append(f"    testing.expect_value(t, result, expected)")
     else:
         lines.append(f"    testing.expect_value(t, result, {_odin_literal(expected_value)})")
-    
+
     return lines
 
 

@@ -345,6 +345,24 @@ case "adds two numbers":
         finally:
             os.unlink(temp_path)
 
+    def test_emits_given_args_as_positional(self) -> None:
+        source = '''
+suite "Matcher"
+target odin "match"
+
+case "matches equal objects":
+  given args:
+    [1, 2]
+  when call "matches"
+  then equals:
+    true
+'''
+        result = parse_text(source)
+        self.assertIsNotNone(result.document)
+        output = emit_odin(result.document, target_name="odin")
+        self.assertIn("result := matches(1, 2)", output)
+        self.assertIn("testing.expect_value(t, result, true)", output)
+
 
 if __name__ == "__main__":
     unittest.main()

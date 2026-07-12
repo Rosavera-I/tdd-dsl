@@ -1,0 +1,9 @@
+suite "Matcher"
+target vibrissa "chrono"
+
+case "matches equal objects":
+  given args:
+    [{"a": 1}, {"a": 1}]
+  when call "matches"
+  then equals:
+    true

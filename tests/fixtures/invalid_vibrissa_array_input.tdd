@@ -1,0 +1,9 @@
+suite "Vibrissa args must be objects"
+target vibrissa "echo-server"
+
+case "rejects array input":
+  given input:
+    [1, 2, 3]
+  when call "echo"
+  then equals:
+    {"ok": true}

@@ -12,6 +12,7 @@ TDD DSL is a line-oriented, human-readable language for describing test contract
 - **Rust** (std test)
 - **Go** (testing package)
 - **Odin** (core:testing)
+- **Vibrissa** (MCP case JSON for `vib run`)
 
 The DSL is designed to be:
 - **LLM-friendly**: Explicit sections, stable syntax, deterministic output
@@ -28,6 +29,7 @@ The DSL is designed to be:
 - **Rust** (std test)
 - **Go** (testing package)
 - **Odin** (core:testing)
+- **Vibrissa** (MCP case JSON)
 
 ---
 
@@ -36,14 +38,20 @@ The DSL is designed to be:
 ### Installation
 
 ```bash
-# Clone the repository
-git clone <repository-url>
-cd tdd-dsl
+# Python (PyPI)
+pip install tdd-dsl
 
-# Run with Python directly
+# TypeScript / Node (npm binary wrapper — no local Python required)
+npm install -D @rosavera/tdd-dsl
+npx tdd-dsl --help
+
+# From a source checkout (no install)
+git clone https://github.com/JMoak/tdd-dsl.git
+cd tdd-dsl
 PYTHONPATH=src python -m tdd_dsl --help
 ```
 
+See [PACKAGING.md](PACKAGING.md) for release binaries, version lockstep, and contributor fallbacks.
 ### Write Your First Contract
 
 Create a file named `calculator.tdd`:
@@ -71,48 +79,48 @@ case "adds two numbers":
 ### Validate the Contract
 
 ```bash
-PYTHONPATH=src python -m tdd_dsl validate calculator.tdd
+tdd-dsl validate calculator.tdd
+# or from source: PYTHONPATH=src python -m tdd_dsl validate calculator.tdd
 ```
 
 ### Emit Tests
 
 ```bash
 # Python
-PYTHONPATH=src python -m tdd_dsl emit --target python calculator.tdd > test_calculator.py
+tdd-dsl emit --target python calculator.tdd > test_calculator.py
 
-# TypeScript
-PYTHONPATH=src python -m tdd_dsl emit --target typescript calculator.tdd > calculator.test.ts
-
+# TypeScript (also: npx tdd-dsl after npm install -D @rosavera/tdd-dsl)
+tdd-dsl emit --target typescript calculator.tdd > calculator.test.ts
 # Java
-PYTHONPATH=src python -m tdd_dsl emit --target java calculator.tdd > CalculatorTest.java
+tdd-dsl emit --target java calculator.tdd > CalculatorTest.java
 
 # Rust
-PYTHONPATH=src python -m tdd_dsl emit --target rust calculator.tdd > calculator_test.rs
+tdd-dsl emit --target rust calculator.tdd > calculator_test.rs
 
 # Go
-PYTHONPATH=src python -m tdd_dsl emit --target go calculator.tdd > calculator_test.go
+tdd-dsl emit --target go calculator.tdd > calculator_test.go
 
 # Odin
-PYTHONPATH=src python -m tdd_dsl emit --target odin calculator.tdd > calculator_test.odin
+tdd-dsl emit --target odin calculator.tdd > calculator_test.odin
 
 # C#
-PYTHONPATH=src python -m tdd_dsl emit --target csharp calculator.tdd > CalculatorTests.cs
+tdd-dsl emit --target csharp calculator.tdd > CalculatorTests.cs
 
 # Lua
-PYTHONPATH=src python -m tdd_dsl emit --target lua calculator.tdd > calculator_spec.lua
+tdd-dsl emit --target lua calculator.tdd > calculator_spec.lua
 
 # Ruby
-PYTHONPATH=src python -m tdd_dsl emit --target ruby calculator.tdd > calculator_spec.rb
+tdd-dsl emit --target ruby calculator.tdd > calculator_spec.rb
 ```
 
 ### Run the Tests
 
 ```bash
 # Python
-PYTHONPATH=src python -m tdd_dsl run --target python calculator.tdd
+tdd-dsl run --target python calculator.tdd
 
 # TypeScript (requires Vitest in working directory)
-PYTHONPATH=src python -m tdd_dsl run --target typescript --cwd ./my-project calculator.tdd
+tdd-dsl run --target typescript --cwd ./my-project calculator.tdd
 ```
 
 ---
@@ -123,6 +131,8 @@ PYTHONPATH=src python -m tdd_dsl run --target typescript --cwd ./my-project calc
 |----------|-------------|
 | [`SPEC.md`](SPEC.md) | Complete DSL specification, grammar, and semantics |
 | [`ARCHITECTURE.md`](ARCHITECTURE.md) | System architecture and design decisions |
+| [`PACKAGING.md`](PACKAGING.md) | PyPI + npm distribution, binaries, release checklist |
+| [`GIT_HYGIENE.md`](GIT_HYGIENE.md) | Ignored build artifacts and vendor paths |
 | [`emitters/python.md`](emitters/python.md) | Python/pytest bindings and examples |
 | [`emitters/typescript.md`](emitters/typescript.md) | TypeScript/Vitest bindings and examples |
 | [`emitters/java.md`](emitters/java.md) | Java/JUnit 5 bindings and examples |
@@ -130,6 +140,7 @@ PYTHONPATH=src python -m tdd_dsl run --target typescript --cwd ./my-project calc
 | [`emitters/go.md`](emitters/go.md) | Go/testing bindings and examples |
 | [`emitters/odin.md`](emitters/odin.md) | Odin/core:testing bindings and examples |
 | [`emitters/csharp.md`](emitters/csharp.md) | C#/xUnit bindings and examples |
+| [`emitters/vibrissa.md`](emitters/vibrissa.md) | Vibrissa / MCP case JSON |
 | [`emitters/zig.md`](emitters/zig.md) | Zig/std.testing bindings *(planned)* |
 
 ---
@@ -195,6 +206,8 @@ case "flags enterprise usage":
 ---
 
 ## CLI Reference
+
+Obtain `tdd-dsl` from PyPI (`pip install tdd-dsl`) or npm (`npm install -D @rosavera/tdd-dsl` → `npx tdd-dsl`). See [PACKAGING.md](PACKAGING.md).
 
 ### `validate`
 
@@ -282,7 +295,7 @@ case "mfa required for admin accounts":
 
 ## Contributing
 
-See the main [README.md](../README.md) for development setup and the [ARCHITECTURE.md](ARCHITECTURE.md) for system design.
+See the main [README.md](../README.md) for development setup, [ARCHITECTURE.md](ARCHITECTURE.md) for system design, and [PACKAGING.md](PACKAGING.md) for PyPI/npm release flow.
 
 ---
 
