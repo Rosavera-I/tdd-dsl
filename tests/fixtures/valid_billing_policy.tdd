@@ -39,3 +39,5 @@ case "flags enterprise usage before charging":
 
 target lua "billing_policy"
 target ruby "billing_policy"
+target zig "billing_policy"
+target rust "billing_policy"

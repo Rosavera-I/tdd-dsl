@@ -44,6 +44,8 @@ class ParserTests(unittest.TestCase):
                 ("odin", "billing_policy"),
                 ("lua", "billing_policy"),
                 ("ruby", "billing_policy"),
+                ("zig", "billing_policy"),
+                ("rust", "billing_policy"),
             ],
         )
         self.assertEqual(

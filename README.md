@@ -11,7 +11,8 @@
 
 <p>
   An LLM-friendly DSL for describing behavior once and emitting executable tests<br/>
-  for Python, TypeScript, Java, C#, Rust, Go, Odin, and Zig.
+  for Python, TypeScript, Java, Kotlin, C#, Rust, Go, Swift, Lua, Ruby, Odin, and Zig —<br/>
+  plus HTTP mock servers from the same contract.
 </p>
 
 <!-- Badges -->
@@ -27,18 +28,6 @@
   </a>
   <a href="#">
     <img src="https://img.shields.io/pypi/pyversions/tdd-dsl?style=flat-square&logo=python&color=3776AB" alt="Python Versions"/>
-  </a>
-  <a href="#">
-    <img src="https://img.shields.io/badge/coverage-94%25-success?style=flat-square&logo=pytest&logoColor=white" alt="Coverage"/>
-  </a>
-</p>
-
-<p>
-  <a href="#">
-    <img src="https://img.shields.io/badge/code%20style-black-000000?style=flat-square&logo=python&logoColor=white" alt="Code style: Black"/>
-  </a>
-  <a href="#">
-    <img src="https://img.shields.io/badge/ruff-lint%7Cformat-261230?style=flat-square&logo=ruff&logoColor=white" alt="Ruff"/>
   </a>
   <a href="#license">
     <img src="https://img.shields.io/badge/license-MIT-blue?style=flat-square&logo=open-source-initiative&logoColor=white" alt="License"/>
@@ -103,6 +92,33 @@ $ tdd-dsl emit --target java contract.tdd
 ✓ Generated BillingPolicyTest.java
 ```
 
+Declare HTTP test doubles in the same contract:
+
+```text
+mock server "payment_gateway" as gateway:
+  stub "successful payment":
+    when request:
+      {"method": "POST", "path": "/api/charge", "body": {"amount": 100, "currency": "USD"}}
+    then return:
+      {"status": 200, "body": {"id": "ch_123", "status": "succeeded"}}
+```
+
+```bash
+$ tdd-dsl wire emit contract.tdd     # canonical WireIR JSON, consumable by any stub server
+```
+
+```python
+from tdd_dsl import parse
+from tdd_dsl.wire import InProcessProvider, document_to_wire_irs
+
+wire_ir = document_to_wire_irs(parse("contract.tdd"))["gateway"]
+provider = InProcessProvider()          # stdlib-only HTTP stub server, no Docker
+url = provider.start(wire_ir)           # tests read TDD_WIRE_GATEWAY_URL
+...
+mismatches = provider.verify()
+provider.stop()
+```
+
 ---
 
 ## 🚀 Installation
@@ -139,8 +155,13 @@ tdd-dsl emit --target typescript contract.tdd
 tdd-dsl emit --target java contract.tdd
 tdd-dsl emit --target vibrissa --out-dir cases/ mcp-contract.tdd
 
-# Run contract against local implementation
+# Run contract against local implementation (python, typescript, go, rust)
 tdd-dsl run --target python --cwd ./my-project contract.tdd
+tdd-dsl run --target go --cwd ./my-go-package contract.tdd
+
+# Emit WireIR JSON from mock server blocks
+tdd-dsl wire emit contract.tdd
+tdd-dsl wire emit --out-dir wire/ contract.tdd
 ```
 
 ### Python API
@@ -165,17 +186,20 @@ print(python_code)
 |----------|---------|-----------|--------|--------|
 | 🐍 Python | `python` | pytest | ✅ Stable | ✅ |
 | ⚡ TypeScript | `typescript` | Vitest | ✅ Stable | ✅ |
+| 🐹 Go | `go` | testing | ✅ Stable | ✅ |
+| 🦀 Rust | `rust` | std test | ✅ Stable | ✅ |
 | ☕ Java | `java` | JUnit 5 | ✅ Stable | ⏳ |
 | 🔷 C# | `csharp` | xUnit | ✅ Stable | ⏳ |
-| 🦀 Rust | `rust` | std test | ✅ Stable | ⏳ |
-| 🐹 Go | `go` | testing | ✅ Stable | ⏳ |
 | ⚔️ Odin | `odin` | core:testing | ✅ Stable | ⏳ |
 | 🌙 Lua | `lua` | busted | ✅ Stable | ⏳ |
 | 💎 Ruby | `ruby` | RSpec | ✅ Stable | ⏳ |
 | 🍎 Swift | `swift` | XCTest | ✅ Stable | ⏳ |
 | 🎯 Kotlin | `kotlin` | JUnit 5 | ✅ Stable | ⏳ |
+| ⚡ Zig | `zig` | std.testing | ✅ Stable | ⏳ |
 | 🔌 Vibrissa | `vibrissa` | MCP case JSON | ✅ Stable | emit-only → `vib run` |
-| ⚡ Zig | `zig` | std.testing | 🚧 Planned | ⏳ |
+
+Runner support means `tdd-dsl run --target <lang>` executes the generated tests against your local
+implementation (Go needs a `go.mod` package dir, Rust a Cargo crate). All other targets are emit-only.
 
 ---
 
@@ -237,12 +261,16 @@ PYTHONPATH=src python -m tdd_dsl validate tests/fixtures/valid_minimal.tdd
 - [Python/pytest](docs/emitters/python.md)
 - [TypeScript/Vitest](docs/emitters/typescript.md)
 - [Java/JUnit 5](docs/emitters/java.md)
+- [Kotlin/JUnit 5](docs/emitters/kotlin.md)
 - [C#/xUnit](docs/emitters/csharp.md)
 - [Rust](docs/emitters/rust.md)
 - [Go](docs/emitters/go.md)
+- [Swift/XCTest](docs/emitters/swift.md)
+- [Lua/busted](docs/emitters/lua.md)
+- [Ruby/RSpec](docs/emitters/ruby.md)
 - [Odin](docs/emitters/odin.md)
+- [Zig](docs/emitters/zig.md)
 - [Vibrissa](docs/emitters/vibrissa.md) (MCP case JSON)
-- [Zig](docs/emitters/zig.md) (planned)
 
 ---
 

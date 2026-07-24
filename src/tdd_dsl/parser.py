@@ -4,13 +4,15 @@ import json
 import re
 from dataclasses import dataclass
 
-from .ast import Case, Diagnostic, Document, Step, Target
+from .ast import Case, Diagnostic, Document, MockServer, MockStub, Step, Target
 from .validator import validate_document
 
 
 _TARGET_RE = re.compile(r"^target\s+([A-Za-z_][A-Za-z0-9_-]*)\s+(.+)$")
 _CASE_RE = re.compile(r"^case\s+(.+):$")
 _WHEN_RE = re.compile(r"^when\s+call\s+(.+)$")
+_MOCK_SERVER_RE = re.compile(r'^mock\s+server\s+("(?:[^"\\]|\\.)*")\s+as\s+([A-Za-z_][A-Za-z0-9_]*):$')
+_STUB_RE = re.compile(r"^stub\s+(.+):$")
 
 
 @dataclass(frozen=True)
@@ -66,11 +68,12 @@ class _Parser:
         suite = ""
         targets: list[Target] = []
         cases: list[Case] = []
+        mocks: list[MockServer] = []
 
         while self.index < len(self.lines):
             line = self._peek()
             if line.indent != 0:
-                self._error(line, "expected top-level 'suite', 'target', or 'case'")
+                self._error(line, "expected top-level 'suite', 'target', 'mock server', or 'case'")
                 self.index += 1
                 continue
 
@@ -98,6 +101,13 @@ class _Parser:
                 self.index += 1
                 continue
 
+            mock_match = _MOCK_SERVER_RE.match(line.text)
+            if mock_match:
+                mock = self._parse_mock_server(line, mock_match.group(1), mock_match.group(2))
+                if mock:
+                    mocks.append(mock)
+                continue
+
             case_match = _CASE_RE.match(line.text)
             if case_match:
                 if not suite:
@@ -109,7 +119,7 @@ class _Parser:
                     cases.append(case)
                 continue
 
-            self._error(line, "expected top-level 'suite', 'target', or 'case'")
+            self._error(line, "expected top-level 'suite', 'target', 'mock server', or 'case'")
             self.index += 1
 
         if not suite:
@@ -119,7 +129,7 @@ class _Parser:
         if not cases:
             self.diagnostics.append(Diagnostic(1, 1, "document requires at least one case"))
 
-        document = None if self.diagnostics else Document(suite=suite, targets=tuple(targets), cases=tuple(cases))
+        document = None if self.diagnostics else Document(suite=suite, targets=tuple(targets), cases=tuple(cases), mocks=tuple(mocks))
         if document is not None:
             self.diagnostics.extend(validate_document(document))
             if self.diagnostics:
@@ -219,6 +229,96 @@ class _Parser:
                 self.diagnostics.append(Diagnostic(header.number, header.indent + 1, f"case '{name}' requires {label}"))
 
         return Case(name=name or "<invalid>", steps=tuple(steps), line=header.number, column=header.indent + 1)
+
+    def _parse_mock_server(self, header: _Line, raw_name: str, alias: str) -> MockServer | None:
+        name, diagnostic = _parse_json_string(raw_name, header.number, header.indent + 13)
+        if diagnostic:
+            self.diagnostics.append(diagnostic)
+            name = ""
+
+        self.index += 1
+        stubs: list[MockStub] = []
+        while self.index < len(self.lines):
+            line = self._peek()
+            if line.indent == 0:
+                break
+            if line.indent != 2:
+                self._error(line, "mock server entries must be indented by two spaces")
+                self.index += 1
+                continue
+
+            stub_match = _STUB_RE.match(line.text)
+            if stub_match:
+                stub = self._parse_stub(line, stub_match.group(1))
+                if stub:
+                    stubs.append(stub)
+                continue
+
+            self._error(line, "expected 'stub \"name\":' inside mock server")
+            self.index += 1
+
+        if not stubs:
+            self._error(header, f"mock server '{name}' requires at least one stub")
+
+        return MockServer(
+            name=name or "<invalid>",
+            alias=alias,
+            stubs=tuple(stubs),
+            line=header.number,
+            column=header.indent + 1,
+        )
+
+    def _parse_stub(self, header: _Line, raw_name: str) -> MockStub | None:
+        name, diagnostic = _parse_json_string(raw_name.strip(), header.number, header.indent + 6)
+        if diagnostic:
+            self.diagnostics.append(diagnostic)
+            name = ""
+
+        self.index += 1
+        request: object = _Missing
+        response: object = _Missing
+        while self.index < len(self.lines):
+            line = self._peek()
+            if line.indent <= header.indent:
+                break
+            if line.indent != 4:
+                self._error(line, "stub steps must be indented by four spaces")
+                self.index += 1
+                continue
+
+            if line.text == "when request:":
+                value = self._parse_json_block(line, "when request")
+                if value is not _Missing:
+                    if request is not _Missing:
+                        self._error(line, f"stub '{name}' has duplicate when request")
+                    else:
+                        request = value
+                continue
+
+            if line.text == "then return:":
+                value = self._parse_json_block(line, "then return")
+                if value is not _Missing:
+                    if response is not _Missing:
+                        self._error(line, f"stub '{name}' has duplicate then return")
+                    else:
+                        response = value
+                continue
+
+            self._error(line, "expected 'when request:' or 'then return:' inside stub")
+            self.index += 1
+
+        if request is _Missing:
+            self._error(header, f"stub '{name}' requires when request")
+        if response is _Missing:
+            self._error(header, f"stub '{name}' requires then return")
+
+        return MockStub(
+            name=name or "<invalid>",
+            request=None if request is _Missing else request,
+            response=None if response is _Missing else response,
+            line=header.number,
+            column=header.indent + 1,
+        )
 
     def _parse_json_block(self, header: _Line, label: str) -> object:
         self.index += 1

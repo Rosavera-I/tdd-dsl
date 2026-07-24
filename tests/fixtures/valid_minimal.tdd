@@ -18,3 +18,4 @@ case "adds two numbers":
 
 target lua "calculator"
 target ruby "calculator"
+target zig "calculator"

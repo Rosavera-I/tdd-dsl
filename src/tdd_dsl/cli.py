@@ -18,6 +18,7 @@ from .emitters.swift import emit_swift
 from .emitters.vibrissa import emit_vibrissa, emit_vibrissa_files
 from .emitters.vitest import emit_vitest
 from .emitters.xunit import emit_xunit
+from .emitters.zig import emit_zig
 from .lsp import main as lsp_main
 from .parser import parse_text
 from .runner import run_file
@@ -34,20 +35,15 @@ _EMIT_TARGETS = [
     "swift",
     "lua",
     "ruby",
+    "zig",
     "vibrissa",
 ]
+# Targets run_file() can actually execute; the remaining emit targets are emit-only.
 _RUN_TARGETS = [
     "python",
     "typescript",
-    "java",
-    "kotlin",
     "go",
     "rust",
-    "odin",
-    "csharp",
-    "swift",
-    "lua",
-    "ruby",
 ]
 
 
@@ -84,6 +80,17 @@ def main(argv: list[str] | None = None) -> int:
     discover.add_argument("pattern", help="glob pattern to match .tdd files (e.g., 'tests/**/*.tdd')")
     discover.add_argument("--format", choices=["text", "json"], default="text", help="output format")
 
+    wire = subcommands.add_parser("wire", help="mock server (wire) tooling")
+    wire_subcommands = wire.add_subparsers(dest="wire_command", required=True)
+    wire_emit = wire_subcommands.add_parser("emit", help="emit WireIR JSON from mock server blocks")
+    wire_emit.add_argument("file", type=Path)
+    wire_emit.add_argument(
+        "--out-dir",
+        type=Path,
+        default=None,
+        help="write one <alias>.wire.json per mock server instead of printing to stdout",
+    )
+
     subcommands.add_parser("lsp", help="run the experimental Language Server Protocol server over stdio")
 
     args = parser.parse_args(argv)
@@ -99,6 +106,8 @@ def main(argv: list[str] | None = None) -> int:
         return _run(args.file, args.target, args.cwd)
     if args.command == "discover":
         return _discover(args.pattern, args.format)
+    if args.command == "wire":
+        return _wire_emit(args.file, args.out_dir)
     if args.command == "lsp":
         return lsp_main()
 
@@ -170,6 +179,9 @@ def _emit(path: Path, target: str, out_dir: Path | None = None) -> int:
     if target == "ruby":
         print(emit_rspec(result.document, target_name="ruby", source_path=str(path) if path else None), end="")
         return 0
+    if target == "zig":
+        print(emit_zig(result.document, target_name="zig", source_path=str(path) if path else None), end="")
+        return 0
 
     print(f"unsupported target: {target}")
     return 2
@@ -184,6 +196,38 @@ def _emit_vibrissa(document: Any, out_dir: Path | None) -> int:
     for filename, text in emit_vibrissa_files(document):
         destination = out_dir / filename
         destination.write_text(text, encoding="utf-8")
+        try:
+            printed = destination.resolve().relative_to(Path.cwd().resolve())
+        except ValueError:
+            printed = destination
+        print(printed)
+    return 0
+
+
+def _wire_emit(path: Path, out_dir: Path | None) -> int:
+    from .wire import document_to_wire_irs
+
+    result = parse_text(path.read_text(encoding="utf-8"))
+    if result.diagnostics:
+        for diagnostic in result.diagnostics:
+            print(f"{path}:{diagnostic.line}:{diagnostic.column}: {diagnostic.message}")
+        return 1
+
+    assert result.document is not None
+    wire_irs = document_to_wire_irs(result.document, source_path=path.as_posix())
+    if not wire_irs:
+        print(f"{path}: no mock server blocks to emit")
+        return 1
+
+    if out_dir is None:
+        payload = {alias: ir.to_dict() for alias, ir in wire_irs.items()}
+        print(json.dumps(payload, indent=2, sort_keys=True))
+        return 0
+
+    out_dir.mkdir(parents=True, exist_ok=True)
+    for alias in sorted(wire_irs):
+        destination = out_dir / f"{alias}.wire.json"
+        destination.write_text(wire_irs[alias].to_json() + "\n", encoding="utf-8")
         try:
             printed = destination.resolve().relative_to(Path.cwd().resolve())
         except ValueError:

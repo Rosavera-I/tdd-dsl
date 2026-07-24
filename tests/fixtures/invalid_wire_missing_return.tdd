@@ -1,0 +1,14 @@
+suite "Payment processing"
+target python "payment_service"
+
+mock server "payment_gateway" as gateway:
+  stub "successful payment":
+    when request:
+      {"method": "POST", "path": "/api/charge"}
+
+case "processes valid payment":
+  given input:
+    {"amount": 100}
+  when call "process_payment"
+  then equals:
+    {"success": true}

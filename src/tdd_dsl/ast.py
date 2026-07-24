@@ -42,7 +42,26 @@ class Case:
 
 
 @dataclass(frozen=True)
+class MockStub:
+    name: str
+    request: Any
+    response: Any
+    line: int
+    column: int
+
+
+@dataclass(frozen=True)
+class MockServer:
+    name: str
+    alias: str
+    stubs: tuple[MockStub, ...]
+    line: int
+    column: int
+
+
+@dataclass(frozen=True)
 class Document:
     suite: str
     targets: tuple[Target, ...]
     cases: tuple[Case, ...]
+    mocks: tuple[MockServer, ...] = ()

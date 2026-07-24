@@ -11,7 +11,7 @@ from dataclasses import dataclass
 from enum import Flag, auto
 from typing import Any
 
-from .ir import WireIR
+from .ir import MatcherType, WireIR
 
 
 class ProviderCapability(Flag):
@@ -119,14 +119,14 @@ class WireProvider(ABC):
 
 class InProcessProvider(WireProvider):
     """In-process provider using the Python runtime harness.
-    
+
     This is the fastest, most portable option — no Docker required.
     Good for CI, local dev, and as a reference implementation.
     """
-    
+
     def __init__(self) -> None:
         from .runtime import MockServerHarness
-        
+
         super().__init__(ProviderMetadata(
             id="inprocess",
             name="In-Process Mock Server",
@@ -135,73 +135,118 @@ class InProcessProvider(WireProvider):
                 ProviderCapability.HTTP_STUBBING |
                 ProviderCapability.EXACT_MATCH |
                 ProviderCapability.HEADER_MATCH |
-                ProviderCapability.QUERY_MATCH |
                 ProviderCapability.CALL_VERIFICATION |
                 ProviderCapability.IN_PROCESS
             ),
             default_port=0,  # Dynamic port assignment
         ))
         self._harness: MockServerHarness | None = None
-    
+
     def validate(self, wire_ir: WireIR) -> list[str]:
         """Check for unsupported features."""
         violations = self.check_capabilities(wire_ir)
-        
+
         for stub in wire_ir.stubs:
-            # In-process doesn't support fault injection yet
             if stub.response.fault != "NONE":
                 violations.append(
                     f"Stub '{stub.name}': fault injection not supported by inprocess provider"
                 )
-            # Or delay injection
             if stub.response.delay_ms > 0:
                 violations.append(
                     f"Stub '{stub.name}': delay injection not supported by inprocess provider"
                 )
-        
+            if stub.request.matcher is not MatcherType.EXACT:
+                violations.append(
+                    f"Stub '{stub.name}': matcher '{stub.request.matcher.value}' not supported by inprocess provider"
+                )
+            if stub.request.query_params:
+                violations.append(
+                    f"Stub '{stub.name}': query param matching not supported by inprocess provider"
+                )
+            if stub.request.method.upper() == "ANY":
+                violations.append(
+                    f"Stub '{stub.name}': method 'ANY' not supported by inprocess provider"
+                )
+            if stub.request.body_pattern is not None and _parse_body_pattern(stub.request.body_pattern) is _INVALID_BODY:
+                violations.append(
+                    f"Stub '{stub.name}': body pattern must be valid JSON for exact matching"
+                )
+
         return violations
-    
+
     def start(self, wire_ir: WireIR) -> str:
         from .runtime import MockServerHarness, RequestMatcher, Stub, StubResponse
-        
+
         violations = self.validate(wire_ir)
         if violations:
-            raise RuntimeError(f"WireIR validation failed:\n" + "\n".join(violations))
-        
-        self._harness = MockServerHarness(dynamic_port=True)
-        
-        for stub_def in wire_ir.stubs:
-            matcher = RequestMatcher(
-                method=stub_def.request.method,
-                path=stub_def.request.path,
-                headers=tuple(stub_def.request.headers.items()),
-                json_body=stub_def.request.body_pattern,  # Simplified
-            )
+            raise RuntimeError("WireIR validation failed:\n" + "\n".join(violations))
+
+        stubs = []
+        # Higher priority stubs are matched first; the harness matches in tuple order.
+        for stub_def in sorted(wire_ir.stubs, key=lambda s: -s.priority):
+            matcher_kwargs: dict[str, Any] = {
+                "method": stub_def.request.method,
+                "path": stub_def.request.path,
+                "headers": tuple(stub_def.request.headers.items()),
+            }
+            if stub_def.request.body_pattern is not None:
+                matcher_kwargs["json_body"] = _parse_body_pattern(stub_def.request.body_pattern)
             response = StubResponse(
                 status=stub_def.response.status,
                 json_body=stub_def.response.body,
                 headers=tuple(stub_def.response.headers.items()),
             )
-            stub = Stub(matcher=matcher, response=response)
-            self._harness.add_stub(stub)
-        
+            stubs.append(Stub(
+                name=stub_def.name,
+                matcher=RequestMatcher(**matcher_kwargs),
+                response=response,
+                expected_calls=stub_def.expected_calls,
+            ))
+
+        self._harness = MockServerHarness(stubs=tuple(stubs))
         self._harness.start()
-        return f"http://localhost:{self._harness.port}"
-    
+        return self._harness.url
+
     def stop(self) -> None:
         if self._harness:
             self._harness.stop()
             self._harness = None
-    
+
     def verify(self) -> list[dict[str, Any]]:
         """Check if expected calls were made."""
         if not self._harness:
             return []
-        
-        mismatches = []
+
+        requests = self._harness.requests
+        mismatches: list[dict[str, Any]] = []
         for stub in self._harness.stubs:
-            actual = self._harness.call_counts.get(stub.matcher, 0)
-            # Note: We'd need to track expected calls per stub in runtime.py
-            # For now, just return that verification was checked
-        
+            if stub.expected_calls is None:
+                continue
+            actual = sum(1 for request in requests if request.stub_name == stub.name)
+            if actual != stub.expected_calls:
+                mismatches.append({
+                    "stub": stub.name,
+                    "expected": stub.expected_calls,
+                    "actual": actual,
+                })
+        for request in requests:
+            if request.stub_name is None:
+                mismatches.append({
+                    "stub": None,
+                    "expected": 0,
+                    "actual": 1,
+                    "detail": f"unexpected {request.method} request for {request.path}",
+                })
         return mismatches
+
+
+_INVALID_BODY = object()
+
+
+def _parse_body_pattern(pattern: str) -> Any:
+    import json
+
+    try:
+        return json.loads(pattern)
+    except (TypeError, ValueError):
+        return _INVALID_BODY
