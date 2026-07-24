@@ -1,8 +1,23 @@
 # Test Doubles Architecture for TDD DSL
 
-> **Status:** Design Document  
+> **Status:** Design Document — partially implemented  
 > **Scope:** Post-MVP Major Feature  
 > **Related:** Mountebank-inspired stub server capabilities, multi-language test double generation
+
+## Implementation Status
+
+Implemented today (see [SPEC.md](SPEC.md#mock-servers-wire) for the shipping syntax):
+
+- ✅ `mock server "name" as alias:` blocks with `stub` / `when request:` / `then return:` steps (§3.1, simplified — no `port:`/`protocol:` config; ports are dynamic)
+- ✅ Canonical **WireIR** (`tdd_dsl.wire.ir`), **WireManifest** (`tdd_dsl.wire.manifest`), and lowering (`tdd_dsl.wire.lower`)
+- ✅ `tdd-dsl wire emit FILE [--out-dir DIR]` CLI command
+- ✅ In-process provider (`tdd_dsl.wire.InProcessProvider`) backed by the stdlib `MockServerHarness` runtime, with capability validation and call verification
+
+Not yet implemented:
+
+- ❌ `mock function` / `spy function` declarations and case-level `given mocks:` / `given spies:` binding (§3.1–3.2)
+- ❌ Per-language mock code generation in emitters (§4)
+- ❌ External providers (Mountebank, WireMock, MockServer) and `tdd-dsl serve` / Pact export (§5+)
 
 ---
 

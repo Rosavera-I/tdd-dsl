@@ -13,6 +13,7 @@ from tdd_dsl.emitters.swift import emit_swift
 from tdd_dsl.emitters.vibrissa import emit_vibrissa
 from tdd_dsl.emitters.vitest import emit_vitest
 from tdd_dsl.emitters.xunit import emit_xunit
+from tdd_dsl.emitters.zig import emit_zig
 from tdd_dsl.parser import parse_text
 
 
@@ -84,6 +85,12 @@ class GoldenFixtureTests(unittest.TestCase):
             golden=GOLDENS / "rust" / "valid_minimal.rs",
         )
 
+    def test_rust_golden_matches_billing_policy_fixture(self) -> None:
+        self.assertGolden(
+            actual=_emit_fixture("valid_billing_policy.tdd", "rust"),
+            golden=GOLDENS / "rust" / "valid_billing_policy.rs",
+        )
+
     def test_rust_output_is_stable_across_repeated_emits(self) -> None:
         first = _emit_fixture("valid_minimal.tdd", "rust")
         second = _emit_fixture("valid_minimal.tdd", "rust")
@@ -94,6 +101,12 @@ class GoldenFixtureTests(unittest.TestCase):
         self.assertGolden(
             actual=_emit_fixture("valid_minimal.tdd", "odin"),
             golden=GOLDENS / "odin" / "valid_minimal.odin",
+        )
+
+    def test_odin_golden_matches_billing_policy_fixture(self) -> None:
+        self.assertGolden(
+            actual=_emit_fixture("valid_billing_policy.tdd", "odin"),
+            golden=GOLDENS / "odin" / "valid_billing_policy.odin",
         )
 
     def test_odin_output_is_stable_across_repeated_emits(self) -> None:
@@ -186,6 +199,24 @@ class GoldenFixtureTests(unittest.TestCase):
 
         self.assertEqual(first, second)
 
+    def test_zig_golden_matches_minimal_fixture(self) -> None:
+        self.assertGolden(
+            actual=_emit_fixture("valid_minimal.tdd", "zig"),
+            golden=GOLDENS / "zig" / "valid_minimal.zig",
+        )
+
+    def test_zig_golden_matches_billing_policy_fixture(self) -> None:
+        self.assertGolden(
+            actual=_emit_fixture("valid_billing_policy.tdd", "zig"),
+            golden=GOLDENS / "zig" / "valid_billing_policy.zig",
+        )
+
+    def test_zig_output_is_stable_across_repeated_emits(self) -> None:
+        first = _emit_fixture("valid_minimal.tdd", "zig")
+        second = _emit_fixture("valid_minimal.tdd", "zig")
+
+        self.assertEqual(first, second)
+
     def test_vibrissa_golden_matches_vibrissa_fixture(self) -> None:
         self.assertGolden(
             actual=_emit_fixture("valid_vibrissa.tdd", "vibrissa"),
@@ -229,6 +260,8 @@ def _emit_fixture(name: str, target: str) -> str:
         return emit_lua(result.document, target_name="lua", source_path=f"tests/fixtures/{name}")
     if target == "ruby":
         return emit_rspec(result.document, target_name="ruby", source_path=f"tests/fixtures/{name}")
+    if target == "zig":
+        return emit_zig(result.document, target_name="zig", source_path=f"tests/fixtures/{name}")
     if target == "vibrissa":
         return emit_vibrissa(result.document)
     raise ValueError(f"unsupported test target: {target}")

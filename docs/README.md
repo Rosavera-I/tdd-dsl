@@ -9,27 +9,25 @@ TDD DSL is a line-oriented, human-readable language for describing test contract
 - **Python** (pytest)
 - **TypeScript** (Vitest)
 - **Java** (JUnit 5)
+- **Kotlin** (JUnit 5)
+- **C#** (xUnit)
 - **Rust** (std test)
 - **Go** (testing package)
+- **Swift** (XCTest)
+- **Lua** (busted)
+- **Ruby** (RSpec)
 - **Odin** (core:testing)
+- **Zig** (std.testing)
 - **Vibrissa** (MCP case JSON for `vib run`)
+
+The same grammar also declares **HTTP mock servers** (`mock server` blocks) that lower to
+canonical WireIR JSON via `tdd-dsl wire emit` — see [SPEC.md](SPEC.md#mock-servers-wire).
 
 The DSL is designed to be:
 - **LLM-friendly**: Explicit sections, stable syntax, deterministic output
 - **Human-readable**: Clear structure with keywords like `suite`, `case`, `given`, `when`, `then`
 - **Polyglot**: One contract, multiple language targets
 - **Precise**: Validation diagnostics with line and column information
-
-## Supported Languages
-
-- **Python** (pytest)
-- **TypeScript** (Vitest)
-- **Java** (JUnit 5)
-- **C#** (xUnit)
-- **Rust** (std test)
-- **Go** (testing package)
-- **Odin** (core:testing)
-- **Vibrissa** (MCP case JSON)
 
 ---
 
@@ -136,12 +134,16 @@ tdd-dsl run --target typescript --cwd ./my-project calculator.tdd
 | [`emitters/python.md`](emitters/python.md) | Python/pytest bindings and examples |
 | [`emitters/typescript.md`](emitters/typescript.md) | TypeScript/Vitest bindings and examples |
 | [`emitters/java.md`](emitters/java.md) | Java/JUnit 5 bindings and examples |
+| [`emitters/kotlin.md`](emitters/kotlin.md) | Kotlin/JUnit 5 bindings and examples |
 | [`emitters/rust.md`](emitters/rust.md) | Rust/std test bindings and examples |
 | [`emitters/go.md`](emitters/go.md) | Go/testing bindings and examples |
+| [`emitters/swift.md`](emitters/swift.md) | Swift/XCTest bindings and examples |
+| [`emitters/lua.md`](emitters/lua.md) | Lua/busted bindings and examples |
+| [`emitters/ruby.md`](emitters/ruby.md) | Ruby/RSpec bindings and examples |
 | [`emitters/odin.md`](emitters/odin.md) | Odin/core:testing bindings and examples |
 | [`emitters/csharp.md`](emitters/csharp.md) | C#/xUnit bindings and examples |
+| [`emitters/zig.md`](emitters/zig.md) | Zig/std.testing bindings and examples |
 | [`emitters/vibrissa.md`](emitters/vibrissa.md) | Vibrissa / MCP case JSON |
-| [`emitters/zig.md`](emitters/zig.md) | Zig/std.testing bindings *(planned)* |
 
 ---
 
@@ -195,7 +197,6 @@ case "flags enterprise usage":
 
 | Feature | Python | TypeScript | Java | C# | Rust | Go | Odin |
 |---------|--------|------------|------|-----|------|-----|------|
-|---------|--------|------------|------|------|-----|------|
 | **Framework** | pytest | Vitest | JUnit 5 | xUnit | std test | testing | core:testing |
 | **Test Discovery** | `pytest` | `vitest run` | `mvn test` | `dotnet test` | `cargo test` | `go test` | `odin test` |
 | **Assertion Style** | `assert` | `expect().toEqual` | `assertEquals` | `Assert.Equal` | `assert_eq!` | `reflect.DeepEqual` | `expect_value` |
@@ -223,16 +224,27 @@ tdd-dsl validate --format json FILE  # LSP-compatible output
 Generate test code for a specific target:
 
 ```bash
-tdd-dsl emit --target python|typescript|java|csharp|go|rust|odin|lua|ruby FILE
+tdd-dsl emit --target python|typescript|java|kotlin|csharp|go|rust|odin|swift|lua|ruby|zig|vibrissa FILE
 ```
 
 ### `run`
 
-Generate and execute tests (Python and TypeScript only):
+Generate and execute tests (Python, TypeScript, Go, and Rust):
 
 ```bash
 tdd-dsl run --target python FILE
 tdd-dsl run --target typescript --cwd DIR FILE
+tdd-dsl run --target go --cwd GO_PACKAGE_DIR FILE
+tdd-dsl run --target rust --cwd CARGO_CRATE_DIR FILE
+```
+
+### `wire emit`
+
+Lower `mock server` blocks to WireIR JSON:
+
+```bash
+tdd-dsl wire emit FILE                 # print WireIR JSON per server alias
+tdd-dsl wire emit --out-dir wire/ FILE # write one <alias>.wire.json per server
 ```
 
 ### `discover`

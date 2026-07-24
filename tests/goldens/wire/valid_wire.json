@@ -1,0 +1,67 @@
+{
+  "gateway": {
+    "requiredCapabilities": [
+      "EXACT_MATCH",
+      "HTTP_STUBBING"
+    ],
+    "scenarioName": "Payment processing: payment_gateway",
+    "serviceUrlEnvVar": "TDD_WIRE_GATEWAY_URL",
+    "stubs": [
+      {
+        "expectedCalls": null,
+        "name": "successful payment",
+        "priority": 5,
+        "provenance": {
+          "file": "tests/fixtures/valid_wire.tdd",
+          "line": 5
+        },
+        "request": {
+          "bodyPattern": "{\"amount\": 100, \"currency\": \"USD\"}",
+          "headers": {},
+          "matcher": "exact",
+          "method": "POST",
+          "path": "/api/charge",
+          "queryParams": {}
+        },
+        "response": {
+          "body": {
+            "id": "ch_123",
+            "status": "succeeded"
+          },
+          "delayMs": 0,
+          "fault": "NONE",
+          "headers": {},
+          "status": 200
+        }
+      },
+      {
+        "expectedCalls": null,
+        "name": "insufficient funds",
+        "priority": 5,
+        "provenance": {
+          "file": "tests/fixtures/valid_wire.tdd",
+          "line": 18
+        },
+        "request": {
+          "bodyPattern": "{\"amount\": 99999}",
+          "headers": {},
+          "matcher": "exact",
+          "method": "POST",
+          "path": "/api/charge",
+          "queryParams": {}
+        },
+        "response": {
+          "body": {
+            "decline_code": "card_declined",
+            "error": "insufficient_funds"
+          },
+          "delayMs": 0,
+          "fault": "NONE",
+          "headers": {},
+          "status": 402
+        }
+      }
+    ],
+    "wireIRVersion": "1.0.0"
+  }
+}

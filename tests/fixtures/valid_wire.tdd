@@ -1,0 +1,32 @@
+suite "Payment processing"
+target python "payment_service"
+
+mock server "payment_gateway" as gateway:
+  stub "successful payment":
+    when request:
+      {
+        "method": "POST",
+        "path": "/api/charge",
+        "body": {"amount": 100, "currency": "USD"}
+      }
+    then return:
+      {
+        "status": 200,
+        "body": {"id": "ch_123", "status": "succeeded"}
+      }
+
+  stub "insufficient funds":
+    when request:
+      {"method": "POST", "path": "/api/charge", "body": {"amount": 99999}}
+    then return:
+      {
+        "status": 402,
+        "body": {"error": "insufficient_funds", "decline_code": "card_declined"}
+      }
+
+case "processes valid payment":
+  given input:
+    {"amount": 100, "currency": "USD"}
+  when call "process_payment"
+  then equals:
+    {"success": true, "transaction_id": "ch_123"}

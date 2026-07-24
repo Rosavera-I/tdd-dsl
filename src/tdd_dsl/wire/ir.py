@@ -141,14 +141,15 @@ class WireIR:
                 delay_ms=resp_data.get("delayMs", 0),
                 fault=resp_data.get("fault", "NONE"),
             )
+            provenance = s.get("provenance") or {}
             stub = StubDefinition(
                 name=s["name"],
                 request=req,
                 response=resp,
                 expected_calls=s.get("expectedCalls"),
                 priority=s.get("priority", 5),
-                source_file=s.get("provenance", {}).get("file"),
-                source_line=s.get("provenance", {}).get("line"),
+                source_file=provenance.get("file"),
+                source_line=provenance.get("line"),
             )
             stubs.append(stub)
         

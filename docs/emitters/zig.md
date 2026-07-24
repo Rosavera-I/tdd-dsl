@@ -1,15 +1,9 @@
 # Zig Emitter (std.testing)
 
-> **Status: Planned** - This emitter is on the roadmap but not yet implemented.
->
-> The tdd-dsl CLI does not currently support `--target zig`.
-
----
-
 ## Framework Overview
 
-| Attribute | Planned Value |
-|-----------|---------------|
+| Attribute | Value |
+|-----------|-------|
 | **Framework** | [Zig Standard Library](https://ziglang.org/documentation/master/std/) (`std.testing`) |
 | **Test Runner** | `zig test` |
 | **Minimum Zig Version** | 0.12+ recommended |
@@ -17,23 +11,25 @@
 
 ---
 
-## Planned Target Declaration
+## Target Declaration
 
 ```text
 target zig "module_name"
 ```
 
-The module name would be used for imports:
-- `calculator` → `@import("calculator")`
-- `my_app/utils` → `@import("utils")`
+The last segment of the module path is used for the import:
+- `calculator` → `const calculator = @import("calculator");`
+- `my_app/utils` → `const utils = @import("utils");`
+
+Generated calls are qualified through the module: `calculator.add(input)`.
 
 ---
 
-## Planned Generated Test Structure
+## Generated Test Structure
 
-### Minimal Example (Planned)
+### Minimal Example
 
-**Input (.tdd):**
+**Input (.tdd):** `tests/fixtures/valid_minimal.tdd`
 ```text
 suite "Calculator"
 target zig "calculator"
@@ -46,26 +42,29 @@ case "adds two numbers":
     5
 ```
 
-**Expected Output (.zig):**
+**Output (.zig):** `tests/goldens/zig/valid_minimal.zig`
 ```zig
 const std = @import("std");
 const calculator = @import("calculator");
 
+// Source: tests/fixtures/valid_minimal.tdd:12
 test "adds two numbers" {
+    // Input: {'a': 2, 'b': 3}
     const input = .{ .a = 2, .b = 3 };
     const result = calculator.add(input);
-    try std.testing.expectEqual(@as(i32, 5), result);
+
+    try std.testing.expectEqual(5, result);
 }
 ```
 
-### Complex Example (Planned)
+### Complex Example
 
-**Input (.tdd):**
+**Input (.tdd):** `tests/fixtures/valid_billing_policy.tdd`
 ```text
-suite "Billing policy"
-target zig "billing"
+suite "Billing policy contract"
+target zig "billing_policy"
 
-case "calculates enterprise tier":
+case "flags enterprise usage before charging":
   given input:
     {
       "account": {"plan": "team", "yearsActive": 1},
@@ -76,51 +75,66 @@ case "calculates enterprise tier":
     {
       "tier": "enterprise",
       "monthlyUsd": null,
-      "requiresReview": true
+      "requiresReview": true,
+      "reason": "seat_count"
     }
 ```
 
-**Expected Output (.zig):**
+**Output (.zig):** `tests/goldens/zig/valid_billing_policy.zig`
 ```zig
-const std = @import("std");
-const billing = @import("billing");
+// Source: tests/fixtures/valid_billing_policy.tdd:25
+test "flags enterprise usage before charging" {
+    // Input: {'account': {'plan': 'team', 'yearsActive': 1}, 'usage': ...
+    const input = .{ .account = .{ .plan = "team", .yearsActive = 1 }, .usage = .{ .projects = 91, .seats = 42 } };
+    const result = billing_policy.quoteSubscription(input);
 
-test "calculates enterprise tier" {
-    const input = .{
-        .account = .{ .plan = "team", .yearsActive = 1 },
-        .usage = .{ .projects = 91, .seats = 42 },
-    };
-    const result = billing.quoteSubscription(input);
-    
+    // Expected: {'tier': 'enterprise', 'monthlyUsd': None, 'requiresRevie...
     try std.testing.expectEqualStrings("enterprise", result.tier);
-    try std.testing.expectEqual(@as(?i32, null), result.monthlyUsd);
+    try std.testing.expectEqual(null, result.monthlyUsd);
     try std.testing.expectEqual(true, result.requiresReview);
+    try std.testing.expectEqualStrings("seat_count", result.reason);
 }
 ```
 
 ---
 
-## Planned Naming Conventions
+## Naming Conventions
 
 ### Test Names
 
-Zig uses string literals for test names (unlike function name conventions):
+Zig uses string literals for test names (unlike function name conventions), so
+test names preserve the exact case name from the `.tdd` file. Backslashes and
+double quotes are escaped:
 
 | Case Name | Test Declaration |
 |-----------|------------------|
 | `adds two numbers` | `test "adds two numbers" { ... }` |
 | `handles special!` | `test "handles special!" { ... }` |
 | `Edge Case` | `test "Edge Case" { ... }` |
+| `says "hi"` | `test "says \"hi\"" { ... }` |
 
-Test names preserve the exact case name from the `.tdd` file.
+### Field Names
+
+JSON key names are preserved as-is (no snake_case conversion). Keys that are
+not valid Zig identifiers, or that collide with Zig keywords, use the quoted
+identifier syntax:
+
+```zig
+// JSON: {"yearsActive": 7}
+const input = .{ .yearsActive = 7 };
+
+// JSON: {"const": 1, "kebab-case": 2}
+const input = .{ .@"const" = 1, .@"kebab-case" = 2 };
+```
 
 ---
 
-## Planned Data Structures
+## Data Structures
 
 ### Anonymous Struct Literals
 
-Zig's anonymous structs would map naturally to JSON objects:
+Zig's anonymous structs map naturally to JSON objects. Struct literals are
+emitted on a single line, nesting as needed:
 
 ```zig
 // JSON: {"a": 2, "b": 3}
@@ -132,57 +146,81 @@ const input = .{ .user = .{ .name = "Alice" } };
 
 ### Arrays
 
+JSON arrays emit as anonymous tuple literals:
+
 ```zig
 // JSON: [1, 2, 3]
 const input = .{ 1, 2, 3 };
-
-// Or using explicit array syntax
-const input = [_]i32{ 1, 2, 3 };
 ```
 
-### Optional Types
+### Scalars
 
-JSON `null` would map to Zig's optional types:
+| JSON | Zig |
+|------|-----|
+| `"text"` | `"text"` (escaped) |
+| `null` | `null` |
+| `true` / `false` | `true` / `false` |
+| `42` / `4.5` | `42` / `4.5` |
+
+### Positional Arguments
+
+`given args` emits a positional call instead of an `input` binding:
 
 ```zig
-// JSON: {"value": null}
-const input = .{ .value = @as(?i32, null) };
+// given args: [1, 2]  /  when call "matches"
+const result = match.matches(1, 2);
 ```
 
 ---
 
-## Planned Assertions
+## Assertions
 
 ### expectEqual
 
+Non-string expected values use a single assertion:
+
 ```zig
-try std.testing.expectEqual(expected, actual);
+try std.testing.expectEqual(5, result);
 ```
 
 ### expectEqualStrings
 
+String expected values use the string-specific assertion:
+
 ```zig
-try std.testing.expectEqualStrings("expected", result);
+try std.testing.expectEqualStrings("Hello, World!", result);
 ```
 
 ### Field-by-Field Assertions
 
-For dict expected values:
+Object expected values generate one assertion per field, choosing
+`expectEqualStrings` for strings and `expectEqual` otherwise:
 
 ```zig
 try std.testing.expectEqualStrings("enterprise", result.tier);
-try std.testing.expectEqual(@as(?i32, null), result.monthlyUsd);
+try std.testing.expectEqual(null, result.monthlyUsd);
 try std.testing.expectEqual(true, result.requiresReview);
 ```
 
 ---
 
-## Planned Running Tests
+## Source Maps
 
-### All Tests
+When emitted through the CLI, each test is preceded by a comment pointing back
+to the originating `.tdd` case:
+
+```zig
+// Source: tests/fixtures/valid_minimal.tdd:12
+```
+
+---
+
+## Running Tests
+
+### Emit
 
 ```bash
-zig test src/main.zig
+tdd-dsl emit --target zig contract.tdd > calculator_test.zig
 ```
 
 ### Single File
@@ -199,21 +237,22 @@ zig test -O ReleaseSafe calculator_test.zig
 
 ---
 
-## Implementation Notes
+## Implementation
 
-To implement the Zig emitter, the following would need to be added to `src/tdd_dsl/emitters/`:
+- **Emitter**: `src/tdd_dsl/emitters/zig.py` (`emit_zig`)
+- **CLI**: `tdd-dsl emit --target zig` (emit-only; not a `run` target)
+- **Golden fixtures**: `tests/goldens/zig/`
+- **Unit tests**: `tests/test_zig_emitter.py`
 
-1. **`zig.py`** - New emitter module following the pattern of `rust.py` or `odin.py`
-2. **CLI registration** - Add `"zig"` to the target choices in `cli.py`
-3. **Golden tests** - Add expected output fixtures in `tests/goldens/zig/`
-4. **Unit tests** - Test the emitter in `tests/test_emitters.py`
+### Design Decisions
 
-### Key Design Decisions Needed
-
-1. **Struct literals**: Anonymous structs (`.{...}`) vs explicit struct types
-2. **Allocator handling**: Whether to support allocator-aware functions
-3. **Error unions**: How to handle functions returning `!T`
-4. **comptime**: When to use comptime-known values
+1. **Struct literals**: Anonymous structs (`.{ ... }`), leaving the concrete
+   types to be inferred from the function under test.
+2. **Untyped literals**: Expected values are emitted as plain literals
+   (no `@as(...)` coercions); Zig's comptime coercion resolves types against
+   the result.
+3. **Allocators / error unions**: Not modeled; generated calls are plain
+   `module.fn(input)` expressions.
 
 ---
 
