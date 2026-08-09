@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "tdd-dsl"
 version = "0.1.0"
-description = "LLM-friendly TDD DSL for polyglot test generation."
+description = "LLM-friendly TDD DSL for behavior implemented in more than one language — one contract, tests emitted for every side."
 readme = "README.md"
 requires-python = ">=3.11"
 license = { text = "MIT" }
@@ -28,9 +28,9 @@ classifiers = [
 ]
 
 [project.urls]
-Homepage = "https://github.com/JMoak/tdd-dsl"
-Repository = "https://github.com/JMoak/tdd-dsl"
-Issues = "https://github.com/JMoak/tdd-dsl/issues"
+Homepage = "https://github.com/Rosavera-I/tdd-dsl"
+Repository = "https://github.com/Rosavera-I/tdd-dsl"
+Issues = "https://github.com/Rosavera-I/tdd-dsl/issues"
 
 [project.optional-dependencies]
 dev = [

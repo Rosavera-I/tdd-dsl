@@ -23,7 +23,7 @@ scripts/build_binary.py     # Rename build output to release asset names
 
 ## Supported binary platforms
 
-Release assets (GitHub Releases on `JMoak/tdd-dsl`):
+Release assets (GitHub Releases on `Rosavera-I/tdd-dsl`):
 
 | Asset | Host |
 |-------|------|

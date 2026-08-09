@@ -1,16 +1,16 @@
 {
   "name": "@rosavera/tdd-dsl",
   "version": "0.1.0",
-  "description": "LLM-friendly TDD DSL CLI — emit polyglot tests without a local Python install.",
+  "description": "LLM-friendly TDD DSL CLI — one contract for behavior implemented in more than one place (backend + frontend, MCP server + clients); emit each side's tests without a local Python install.",
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/JMoak/tdd-dsl.git",
+    "url": "git+https://github.com/Rosavera-I/tdd-dsl.git",
     "directory": "npm"
   },
-  "homepage": "https://github.com/JMoak/tdd-dsl#readme",
+  "homepage": "https://github.com/Rosavera-I/tdd-dsl#readme",
   "bugs": {
-    "url": "https://github.com/JMoak/tdd-dsl/issues"
+    "url": "https://github.com/Rosavera-I/tdd-dsl/issues"
   },
   "bin": {
     "tdd-dsl": "./bin/tdd-dsl.js"

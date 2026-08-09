@@ -1,6 +1,6 @@
 # `@rosavera/tdd-dsl`
 
-TypeScript-friendly CLI wrapper for [tdd-dsl](https://github.com/JMoak/tdd-dsl). Installs a platform binary from GitHub Releases so you can emit Vitest (and other) tests without a local Python toolchain.
+TypeScript-friendly CLI wrapper for [tdd-dsl](https://github.com/Rosavera-I/tdd-dsl) — a DSL for behavior that's implemented in more than one place (backend + frontend, MCP server + clients), emitting each side's tests from one contract. This package installs a platform binary from GitHub Releases so you can emit Vitest (and other) tests without a local Python toolchain.
 
 > **Status:** Package layout is ready, but **not published to npm yet**, and no GitHub Release binaries exist until the first `v*` tag. Until then, use this tree from the monorepo with `TDD_DSL_USE_PYTHON=1` / `npm run smoke`, or `pip install -e .` from the repo root.
 

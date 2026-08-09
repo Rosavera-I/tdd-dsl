@@ -7,18 +7,18 @@
   </code>
 </h1>
 
-<p><strong>🧪 One contract. Every language. Test-first.</strong></p>
+<p><strong>🧪 The same rule, implemented twice, drifting apart.<br/>Write the contract once — emit the test for both sides.</strong></p>
 
 <p>
-  An LLM-friendly DSL for describing behavior once and emitting executable tests<br/>
-  for Python, TypeScript, Java, Kotlin, C#, Rust, Go, Swift, Lua, Ruby, Odin, and Zig —<br/>
-  plus HTTP mock servers from the same contract.
+  An LLM-friendly DSL for behavior that lives in more than one place:<br/>
+  a policy in your Python backend <em>and</em> your TypeScript frontend, an MCP server <em>and</em> its clients.<br/>
+  One contract emits idiomatic tests for each side — plus HTTP mock servers from the same file.
 </p>
 
 <!-- Badges -->
 <p>
   <a href="#">
-    <img src="https://img.shields.io/github/actions/workflow/status/JMoak/tdd-dsl/ci.yml?style=flat-square&logo=github&label=build" alt="Build Status"/>
+    <img src="https://img.shields.io/github/actions/workflow/status/Rosavera-I/tdd-dsl/ci.yml?style=flat-square&logo=github&label=build" alt="Build Status"/>
   </a>
   <a href="https://pypi.org/project/tdd-dsl/">
     <img src="https://img.shields.io/pypi/v/tdd-dsl?style=flat-square&logo=pypi&color=blue" alt="PyPI Version"/>
@@ -50,9 +50,36 @@
 
 ---
 
+## 🎯 What this is (and isn't)
+
+tdd-dsl is a uniquely shaped tool for a uniquely shaped problem: **the same behavior implemented
+more than once, in more than one language, with nothing keeping the copies honest.** It earns its
+keep in three places:
+
+1. **Full-stack policy parity** — a small product repo where the pricing / permissions / validation
+   rule exists in both the backend and the frontend. One `.tdd` contract emits pytest *and* Vitest
+   suites from the same cases, so drift becomes a CI failure instead of a production surprise.
+2. **Protocol contracts (MCP)** — `target vibrissa` emits golden-file JSON cases for
+   [Vibrissa](https://github.com/JMoak/vibrissa), turning an MCP server's protocol surface into a
+   reviewable, replayable contract. Emit locally, commit the JSON — the server's CI never needs Python.
+3. **Agent-first workflows** — the contract is the artifact you review; the generated tests are
+   artifacts you don't have to. An agent that writes a ten-line contract can't hallucinate an
+   assertion into two hundred lines of test code across three languages.
+
+If your logic lives in exactly one language and one place, **you don't need this** — just write
+the pytest or Vitest test directly. The polyglot breadth (12 emitters) is there for when a second
+implementation shows up, not a reason to adopt.
+
+These use cases are unusually shaped today. They're also getting more common: coding agents make
+maintaining parallel implementations cheap, and MCP makes cross-language contracts routine.
+tdd-dsl is shaped for that world.
+
+---
+
 ## ✨ Quick Demo
 
-Write your contract once:
+The billing rule below ships twice — once in the Python backend, once in the TypeScript
+frontend (and the Java service tier, if you have one). Write the contract once:
 
 ```text
 suite "Billing policy contract"
@@ -76,7 +103,7 @@ case "flags enterprise usage before charging":
     }
 ```
 
-Emit to any language:
+Emit each side's test suite from the same cases — if the implementations disagree, one of these fails:
 
 ```bash
 # Python with pytest
@@ -127,7 +154,7 @@ provider.stop()
 
 ```bash
 # From source (works today)
-git clone https://github.com/JMoak/tdd-dsl.git
+git clone https://github.com/Rosavera-I/tdd-dsl.git
 cd tdd-dsl
 pip install -e .
 
@@ -285,7 +312,7 @@ Contributions welcome! The project follows a test-first approach:
 
 ```bash
 # Setup dev environment
-git clone https://github.com/JMoak/tdd-dsl.git
+git clone https://github.com/Rosavera-I/tdd-dsl.git
 cd tdd-dsl
 pip install -e ".[dev]"
 
@@ -305,7 +332,7 @@ Release binaries and npm/PyPI publishing: [docs/PACKAGING.md](docs/PACKAGING.md)
 
 ## 📄 License
 
-MIT © [Rosavera](https://github.com/JMoak)
+MIT © [Rosavera](https://github.com/Rosavera-I)
 
 ---
 
@@ -316,9 +343,9 @@ MIT © [Rosavera](https://github.com/JMoak)
 </p>
 
 <p>
-  <a href="https://github.com/JMoak/tdd-dsl/stargazers">⭐ Star</a> •
-  <a href="https://github.com/JMoak/tdd-dsl/fork">🍴 Fork</a> •
-  <a href="https://github.com/JMoak/tdd-dsl/issues">🐛 Issues</a>
+  <a href="https://github.com/Rosavera-I/tdd-dsl/stargazers">⭐ Star</a> •
+  <a href="https://github.com/Rosavera-I/tdd-dsl/fork">🍴 Fork</a> •
+  <a href="https://github.com/Rosavera-I/tdd-dsl/issues">🐛 Issues</a>
 </p>
 
 </div>

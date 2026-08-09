@@ -1,10 +1,12 @@
 # TDD DSL Documentation
 
-Welcome to the **tdd-dsl** documentation — a test-driven development DSL that generates idiomatic test scaffolding across multiple language ecosystems from a single, LLM-friendly contract.
+Welcome to the **tdd-dsl** documentation — a test-driven development DSL for behavior that lives in more than one place: one contract, idiomatic tests emitted for each implementation.
 
 ## What is TDD DSL?
 
-TDD DSL is a line-oriented, human-readable language for describing test contracts once and emitting executable tests for:
+TDD DSL is built for a specific shape of problem: **the same behavior implemented more than once, in more than one language** — a policy duplicated across a backend and frontend, or an MCP server's protocol surface consumed by many clients. The contract is the single source of truth; emitted tests keep every copy honest. (If your logic lives in one language in one place, write the test directly — you don't need a DSL in between.)
+
+It is a line-oriented, human-readable language for describing test contracts once and emitting executable tests for:
 
 - **Python** (pytest)
 - **TypeScript** (Vitest)
@@ -39,7 +41,7 @@ The DSL is designed to be:
 
 ```bash
 # From a source checkout (works today)
-git clone https://github.com/JMoak/tdd-dsl.git
+git clone https://github.com/Rosavera-I/tdd-dsl.git
 cd tdd-dsl
 PYTHONPATH=src python -m tdd_dsl --help
 # or: pip install -e .
