@@ -4,7 +4,7 @@ from pathlib import Path
 
 block_cipher = None
 root = Path(SPECPATH).resolve()
-entry = root / "src" / "tdd_dsl" / "__main__.py"
+entry = root / "scripts" / "pyinstaller_entry.py"
 
 a = Analysis(
     [str(entry)],
