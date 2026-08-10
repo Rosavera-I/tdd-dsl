@@ -7,25 +7,35 @@ need nothing else.
 
 ## State of the world (update this section every release)
 
-_As of 2026-08-09:_
+_As of 2026-08-09 (evening):_
 
-- **Nothing published yet.** PyPI 404, npm 404, no `v*` tags, no GitHub Releases.
+- **PyPI `tdd-dsl` 0.1.0 is LIVE** — published via trusted publishing (pending publisher →
+  first publish straight from CI, account `rosavera`). Verified with a clean-venv
+  `pip install tdd-dsl`.
+- **GitHub Release `v0.1.0` is LIVE with all four working binaries** — the tag was
+  force-moved twice on release day: first for the retired `macos-13` runner
+  (→ `macos-15-intel`), then for a PyInstaller entry-point bug that broke every binary
+  (relative import in `__main__.py`; fixed via `scripts/pyinstaller_entry.py`). Final
+  binaries verified by running the npm postinstall download + `validate` + `emit` locally.
+- **npm `@rosavera/tdd-dsl` 0.1.0 is LIVE** (published 2026-08-10 by the `rosavera` npm
+  account — the user scope, no org needed; 2FA enrolled during release). Verified from a
+  scratch consumer: install → postinstall downloads the Release binary (byte-exact) →
+  `npx tdd-dsl validate` / `emit` work. Future publishes: from `npm/`, with 2FA OTP, or
+  configure an npm trusted publisher when a CI publish job is added.
 - Repo: `Rosavera-I/tdd-dsl` (Rosie's org; all in-repo URLs point here — keep it that way).
-- PyPI account: username `rosavera`. GitHub environment `pypi` created (empty — correct, see
-  invariants).
-- Pending publisher on PyPI: **not yet confirmed registered** — see one-time setup below.
-- npm `@rosavera` scope: **does not exist yet**; must be created (org or Rosie's account)
-  before the npm publish.
+- GitHub environment `pypi` exists, no secrets (correct — OIDC only).
 - Sister project: `@jmoak/vibrissa` (JMoak/vibrissa) is live on npm and is the runner for
   this repo's `target vibrissa` emitter. Separate publish chain; no ordering dependency.
+- Known gap: `release-binaries.yml` builds but never *executes* a binary — that's how the
+  entry-point bug shipped. Add a post-build smoke step (`dist/binaries/tdd-dsl-* validate`
+  on a fixture) before the next release.
 
 ## One-time setup (done once, then delete-or-check-off)
 
-- [ ] **PyPI pending publisher** — pypi.org → account `rosavera` → Publishing → add pending
-      publisher: project `tdd-dsl`, owner `Rosavera-I`, repository `tdd-dsl`, workflow
-      `publish-pypi.yml`, environment `pypi`. Exact strings; filename only for the workflow.
-      (Pending publishers let the *first* publish go through CI — PyPI needs no manual
-      bootstrap, unlike npm.)
+- [x] **PyPI pending publisher** — done 2026-08-09; now a regular trusted publisher on the
+      live project: owner `Rosavera-I`, repository `tdd-dsl`, workflow `publish-pypi.yml`,
+      environment `pypi`. (Pending publishers let the *first* publish go through CI — PyPI
+      needs no manual bootstrap, unlike npm.)
 - [x] **GitHub environment `pypi`** — repo Settings → Environments. Optional but recommended:
       add a required reviewer so every PyPI publish pauses for human approval in the Actions
       UI (the PyPI analog of npm staged publishing).
