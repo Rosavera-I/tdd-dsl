@@ -4,7 +4,7 @@ from dataclasses import dataclass
 from typing import Any, Literal
 
 
-StepKind = Literal["given_input", "given_args", "when_call", "then_equals"]
+StepKind = Literal["given_input", "given_args", "when_call", "then_equals", "then_error"]
 
 
 @dataclass(frozen=True)

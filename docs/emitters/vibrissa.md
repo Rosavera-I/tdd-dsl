@@ -112,6 +112,25 @@ Do **not** install Python / tdd-dsl in an MCP server CI gate. Commit generated c
 
 ---
 
-## Future
+## Protocol errors
 
-`expectError` / a `then error:` DSL step is intentionally out of scope for this emitter slice.
+Vibrissa-only contracts support a mutually exclusive `then error:` outcome:
+
+```text
+case "rejects an unknown vendor":
+  given input:
+    {"vendors": ["not_configured"]}
+  when call "offer_search"
+  then error:
+    {"code": "InvalidParams", "message": "Vendor not configured"}
+```
+
+This emits `expectError` instead of `expect`. Supply `code`, `message`, or both as nonempty strings. Codes can be Vibrissa names (such as `InvalidParams`) or numeric codes written as strings. Messages match exactly; preserve meaningful diagnostics rather than weakening expectations just to avoid changes.
+
+Empty objects, unknown keys, matcher objects, duplicate outcomes and simultaneous `then equals`/`then error` are rejected. Contracts using `then error` must declare only Vibrissa targets; this feature does not introduce exception assertions into the other language emitters. Multi-step response bindings remain outside this slice.
+
+## JSON payload integrity
+
+DSL JSON blocks reject duplicate object keys (including equivalent escaped keys) and non-finite numbers. `NaN`, `Infinity`, `-Infinity`, and floating-point overflow such as `1e999` fail validation before emission. Repeated keys must be corrected in the source rather than silently keeping the last value. Finite numbers and strings containing these words are unaffected. These parsing rules apply to all DSL JSON blocks, including mock requests and responses.
+
+Nonzero floating-point literals that underflow to zero (for example, `1e-999`) are rejected rather than silently changing an input or expectation. Actual zero literals with large exponents and finite subnormal values remain valid. Normal finite floating-point rounding is unchanged.

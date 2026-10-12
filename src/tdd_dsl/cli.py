@@ -195,7 +195,7 @@ def _emit_vibrissa(document: Any, out_dir: Path | None) -> int:
     out_dir.mkdir(parents=True, exist_ok=True)
     for filename, text in emit_vibrissa_files(document):
         destination = out_dir / filename
-        destination.write_text(text, encoding="utf-8")
+        destination.write_text(text, encoding="utf-8", newline="\n")
         try:
             printed = destination.resolve().relative_to(Path.cwd().resolve())
         except ValueError:

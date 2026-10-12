@@ -65,7 +65,7 @@ class ParserTests(unittest.TestCase):
         self.assertFalse(result.ok)
         self.assertIsNone(result.document)
         messages = [diagnostic.message for diagnostic in result.diagnostics]
-        self.assertIn("case 'adds two numbers' requires then equals", messages)
+        self.assertIn("case 'adds two numbers' requires then equals or then error", messages)
 
     def test_duplicate_steps_report_targeted_diagnostics(self) -> None:
         result = parse_text((FIXTURES / "invalid_duplicate_steps.tdd").read_text(encoding="utf-8"))

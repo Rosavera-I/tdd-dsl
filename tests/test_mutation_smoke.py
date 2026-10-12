@@ -11,7 +11,7 @@ class MutationSmokeTests(unittest.TestCase):
     def test_missing_then_mutation_fails_for_missing_then(self) -> None:
         messages = _diagnostic_messages("mutation_missing_then.tdd")
 
-        self.assertIn("case 'adds two numbers' requires then equals", messages)
+        self.assertIn("case 'adds two numbers' requires then equals or then error", messages)
 
     def test_corrupt_json_mutation_fails_for_json_error(self) -> None:
         messages = _diagnostic_messages("mutation_corrupt_json.tdd")
@@ -21,7 +21,7 @@ class MutationSmokeTests(unittest.TestCase):
     def test_renamed_when_mutation_fails_for_unrecognized_step(self) -> None:
         messages = _diagnostic_messages("mutation_renamed_when.tdd")
 
-        self.assertIn("expected 'given input:', 'given args:', 'when call \"name\"', or 'then equals:'", messages)
+        self.assertIn("expected 'given input:', 'given args:', 'when call \"name\"', 'then equals:', or 'then error:'", messages)
         self.assertIn("case 'adds two numbers' requires when call", messages)
 
 

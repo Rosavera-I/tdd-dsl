@@ -14,13 +14,13 @@ _NON_ALNUM = re.compile(r"[^a-z0-9]+")
 def case_to_vibrissa(case: Case) -> dict[str, Any]:
     tool = _tool_name(case)
     args = _args(case)
-    expect = _expect(case)
+    expectation_key, expect = _expect(case)
     return OrderedDict(
         [
             ("name", case.name),
             ("tool", tool),
             ("args", args),
-            ("expect", expect),
+            (expectation_key, expect),
         ]
     )
 
@@ -33,7 +33,7 @@ def emit_vibrissa(document: Document, target_name: str = "vibrissa") -> str:
 
 def emit_vibrissa_files(document: Document, target_name: str = "vibrissa") -> list[tuple[str, str]]:
     _require_target(document, target_name)
-    used: dict[str, int] = {}
+    used: set[str] = set()
     files: list[tuple[str, str]] = []
     for case in document.cases:
         filename = _unique_slug(case.name, used)
@@ -71,20 +71,28 @@ def _args(case: Case) -> dict[str, Any]:
     return step.value
 
 
-def _expect(case: Case) -> Any:
-    step = case.step("then_equals")
-    if step is None:
-        raise ValueError(f"case {case.name!r} is missing then equals")
-    return step.value
+def _expect(case: Case) -> tuple[str, Any]:
+    success = case.step("then_equals")
+    error = case.step("then_error")
+    if (success is None) == (error is None):
+        raise ValueError(f"case {case.name!r} requires exactly one of then equals or then error")
+    if error is not None:
+        return "expectError", error.value
+    assert success is not None
+    return "expect", success.value
 
 
-def _unique_slug(name: str, used: dict[str, int]) -> str:
+def _unique_slug(name: str, used: set[str]) -> str:
     base = _slugify(name)
-    count = used.get(base, 0) + 1
-    used[base] = count
-    if count == 1:
-        return f"{base}.json"
-    return f"{base}-{count}.json"
+    candidate = base
+    count = 1
+    # Reserve the final filename, including any suffix: a literal "a-2" can
+    # collide with the suffix allocated for "a!", in either declaration order.
+    while candidate in used:
+        count += 1
+        candidate = f"{base}-{count}"
+    used.add(candidate)
+    return f"{candidate}.json"
 
 
 def _slugify(name: str) -> str:
@@ -93,4 +101,8 @@ def _slugify(name: str) -> str:
         slug = "case"
     if len(slug) > _SLUG_MAX:
         slug = slug[:_SLUG_MAX].rstrip("-")
-    return slug or "case"
+    slug = slug or "case"
+    # Device names remain reserved even with a .json extension on Windows.
+    if slug in {"con", "prn", "aux", "nul"} or re.fullmatch(r"(?:com|lpt)[1-9]", slug):
+        slug = f"case-{slug}"
+    return slug

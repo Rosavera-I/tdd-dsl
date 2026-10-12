@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import math
 import re
 from dataclasses import dataclass
 
@@ -56,6 +57,30 @@ def _parse_json_string(raw: str, line: int, column: int) -> tuple[str | None, Di
     if not isinstance(value, str):
         return None, Diagnostic(line, column, "expected quoted string")
     return value, None
+
+
+def _reject_json_constant(token: str) -> object:
+    raise ValueError(f"non-finite JSON number {token!r}")
+
+
+def _finite_json_float(token: str) -> float:
+    value = float(token)
+    if not math.isfinite(value):
+        raise ValueError(f"non-finite JSON number {token!r}")
+    # Inspect only the significand: nonzero exponent digits do not make 0e-999
+    # a nonzero value. Preserve actual signed zero and representable subnormals.
+    if value == 0.0 and any(char in "123456789" for char in token.lower().partition("e")[0]):
+        raise ValueError(f"JSON number {token!r} underflows to zero")
+    return value
+
+
+def _unique_json_object(pairs: list[tuple[str, object]]) -> dict[str, object]:
+    result: dict[str, object] = {}
+    for key, value in pairs:
+        if key in result:
+            raise ValueError(f"duplicate JSON object key {key!r}")
+        result[key] = value
+    return result
 
 
 class _Parser:
@@ -181,7 +206,13 @@ class _Parser:
                     steps.append(Step("then_equals", value, line.number, line.indent + 1))
                 continue
 
-            self._error(line, "expected 'given input:', 'given args:', 'when call \"name\"', or 'then equals:'")
+            if line.text == "then error:":
+                value = self._parse_json_block(line, "then error")
+                if value is not _Missing:
+                    steps.append(Step("then_error", value, line.number, line.indent + 1))
+                continue
+
+            self._error(line, "expected 'given input:', 'given args:', 'when call \"name\"', 'then equals:', or 'then error:'")
             self.index += 1
 
         first_by_kind: dict[str, Step] = {}
@@ -190,6 +221,7 @@ class _Parser:
             "given_args": "given args",
             "when_call": "when call",
             "then_equals": "then equals",
+            "then_error": "then error",
         }
         for step in steps:
             first = first_by_kind.get(step.kind)
@@ -223,10 +255,15 @@ class _Parser:
 
         for kind, label in (
             ("when_call", "when call"),
-            ("then_equals", "then equals"),
         ):
             if kind not in found:
                 self.diagnostics.append(Diagnostic(header.number, header.indent + 1, f"case '{name}' requires {label}"))
+
+        if "then_equals" in found and "then_error" in found:
+            second = max(first_by_kind["then_equals"], first_by_kind["then_error"], key=lambda step: step.line)
+            self.diagnostics.append(Diagnostic(second.line, second.column, f"case '{name}' cannot declare both then equals and then error"))
+        elif not ({"then_equals", "then_error"} & found):
+            self.diagnostics.append(Diagnostic(header.number, header.indent + 1, f"case '{name}' requires then equals or then error"))
 
         return Case(name=name or "<invalid>", steps=tuple(steps), line=header.number, column=header.indent + 1)
 
@@ -340,9 +377,17 @@ class _Parser:
 
         raw = "\n".join(payload)
         try:
-            return json.loads(raw)
+            return json.loads(
+                raw,
+                parse_constant=_reject_json_constant,
+                parse_float=_finite_json_float,
+                object_pairs_hook=_unique_json_object,
+            )
         except json.JSONDecodeError as exc:
             self.diagnostics.append(Diagnostic(header.number + 1, exc.pos + 1, f"invalid JSON for {label}: {exc.msg}"))
+            return _Missing
+        except ValueError as exc:
+            self._error(header, f"invalid JSON for {label}: {exc}")
             return _Missing
 
     def _peek(self) -> _Line:

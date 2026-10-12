@@ -28,7 +28,25 @@ def validate_document(document: Document) -> tuple[Diagnostic, ...]:
     diagnostics.extend(_unsupported_target_diagnostics(document))
     diagnostics.extend(_given_args_shape_diagnostics(document.cases))
     diagnostics.extend(_backend_input_shape_diagnostics(document))
+    diagnostics.extend(_error_expectation_diagnostics(document))
     diagnostics.extend(_mock_server_diagnostics(document.mocks))
+    return tuple(diagnostics)
+
+
+def _error_expectation_diagnostics(document: Document) -> tuple[Diagnostic, ...]:
+    diagnostics: list[Diagnostic] = []
+    for case in document.cases:
+        step = case.step("then_error")
+        if step is None:
+            continue
+        if {target.language for target in document.targets} != {"vibrissa"}:
+            diagnostics.append(Diagnostic(step.line, step.column, "then error currently requires a vibrissa-only contract"))
+        value = step.value
+        if not isinstance(value, dict) or not value or set(value) - {"code", "message"}:
+            diagnostics.append(Diagnostic(step.line, step.column, "then error requires a JSON object with code and/or message only"))
+            continue
+        if any(not isinstance(item, str) or not item.strip() for item in value.values()):
+            diagnostics.append(Diagnostic(step.line, step.column, "then error code and message must be nonempty strings"))
     return tuple(diagnostics)
 
 
